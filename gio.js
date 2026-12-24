@@ -45,7 +45,7 @@ window.canhXuan = canh => {
       e+=w.r*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
       float f=sin(dot(p,vec2(.045,.030))-t*2.3)+.6*sin(dot(p,vec2(.021,-.052))-t*1.7),r=sin(t*1.9-p.x*.03+p.y*.02)+.5*G;
       e+=w.g*vec2(1.6,2.2)*f; e.x+=w.b*5.5*r; e.y+=w.b*1.5*sin(t*2.4+p.x*.05);
-      vec3 c=texture(T,(p-e)/z).rgb; c*=1.+w.g*(.075*f+.03*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
+      vec3 c=texture(T,(p-e)/z).rgb; c*=1.+w.g*(.04*f+.02*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
       float s=length((q-vec2(R.x*.5,R.y*.23))/vec2(min(450.,R.x*.65),R.y*.31)); c=mix(c,vec3(.043,.31,.66),.62*(1.-smoothstep(0.,1.,s))); // trời đậm hơn sau tiêu đề
       o=vec4(min(c,1.),1.);
     }else{                                                 // tia nắng

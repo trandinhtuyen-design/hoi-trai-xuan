@@ -52,7 +52,7 @@ const xacNhan = (tieuDe, chu, nut, huy = 'Xem lại') => new Promise(ok => {
 });
 let henNhac; const nhac = t => { const n = $('#nhac'); n.textContent = t; n.hidden = false; clearTimeout(henNhac); henNhac = setTimeout(() => n.hidden = true, 2500) };
 const tieuChi = () => S.cfg.criteria.length ? `<h3>Tiêu chí</h3><ul>${S.cfg.criteria.map(c => `<li><b>${esc(c.name)}</b>${c.desc ? `: ${esc(c.desc)}` : ''}</li>`).join('')}</ul>` : '';
-const huongDan = () => moCua(`<h3>Cách vote</h3><ol><li>Quét mã và đăng nhập Gmail một lần.</li><li>Bấm vào ảnh để xem nội dung từng tờ báo.</li><li>Bấm <b>Vote</b> ở những tờ bạn thích. Bấm lại để bỏ chọn.</li><li>Bấm <b>Gửi vote</b> để hoàn tất.</li></ol>
+const huongDan = () => moCua(`<h3>Cách vote</h3><ol><li>Quét mã, chọn tài khoản Google trên máy. Chỉ cần một lần.</li><li>Bấm vào ảnh để xem nội dung từng tờ báo.</li><li>Bấm <b>Vote</b> ở những tờ bạn thích. Bấm lại để bỏ chọn.</li><li>Bấm <b>Gửi vote</b> để hoàn tất.</li></ol>
   <p>Mỗi Gmail có <b>${S.cfg.quota} lượt vote</b>${S.cfg.quota > 1 ? ', mỗi tờ một lượt' : ''}. Gửi rồi không đổi được. Chưa dùng hết thì gửi thêm sau vẫn được.</p>${tieuChi()}${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và lượt vote của bạn để tránh vote trùng.</p>`);
 
 /* ---------- Ảnh ---------- */
@@ -103,13 +103,17 @@ async function nutGoogle() {
   if (!S.cfg.clientId) return o.innerHTML = '<p class="loi">Chưa có Google Client ID ở tab Cấu hình.</p>';
   try {
     await taiGsi();
-    google.accounts.id.initialize({client_id: S.cfg.clientId, callback: async r => {
+    // Hiện sẵn các tài khoản Google đang có trên máy (One Tap), kèm nút để tự mở lại bảng chọn
+    let dangVao = false;
+    google.accounts.id.initialize({client_id: S.cfg.clientId, context: 'signin', auto_select: true, itp_support: true, use_fedcm_for_button: true, cancel_on_tap_outside: false, callback: async r => {
+      if (dangVao) return; dangVao = true;
       o.textContent = 'Đang đăng nhập…';
       const k = await api('login', {idToken: r.credential});
       if (!k.ok) return ve(k.error);
       ghiPhien(k.session); S.user = k.user; S.voted = k.voted; docChon(); ve();
     }});
-    google.accounts.id.renderButton(o, {theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', width: Math.min(300, o.clientWidth), locale: 'vi'});
+    google.accounts.id.renderButton(o, {theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(320, o.clientWidth), locale: 'vi'});
+    google.accounts.id.prompt();
   } catch { o.innerHTML = '<p class="loi">Chưa tải được nút đăng nhập. Hãy tải lại trang.</p>' }
 }
 function doiTaiKhoan() { ghiPhien(null); S.user = null; S.voted = {}; S.chon.clear(); try { google.accounts.id.disableAutoSelect() } catch {} ve() }
@@ -149,11 +153,10 @@ const oLuot = () => { const q = S.cfg.quota, c = conLai(), n = Object.keys(S.vot
   return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${esc(S.user.email)}</span></div><button type="button" class="link" data-doi>Đổi</button>` };
 function dangNhap(e) {
   if (TRONG_APP) return `<div class="giua">${moNgoai()}</div>`;
-  return (e ? loi(e) : '') + (THU ? `<form id="dnthu"><input class="o" id="emailthu" type="email" required placeholder="ten@gmail.com" aria-label="Gmail"><button class="btn">Đăng nhập</button></form>` : '<div id="gsi"></div>');
+  return `${e ? loi(e) : ''}<p class="dnt">Chọn tài khoản Google trên máy để vote</p>` + (THU ? '<div class="giua"><button class="btn" data-tkthu>Đăng nhập bằng Google</button></div>' : '<div id="gsi"></div>');
 }
 function ganDN() {
   if ($('#gsi')) nutGoogle();
-  $('#dnthu')?.addEventListener('submit', async ev => { ev.preventDefault(); S.session = $('#emailthu').value.trim().toLowerCase(); const k = await api('boot'); S.user = k.user; S.voted = k.voted; docChon(); ve() });
   $('#chep')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('#daChep').textContent = 'Đã sao chép. Dán vào Chrome hoặc Safari.' } catch { $('#daChep').textContent = location.href } });
 }
 
@@ -168,7 +171,7 @@ function ve(e) {
 }
 let dangGui = false;
 function chonVote(id) {
-  if (!S.user) { if (hoi.open) hoi.close(); nhac('Đăng nhập Gmail để vote'); $('#dn')?.scrollIntoView({block: 'center', behavior: 'smooth'}); return }
+  if (!S.user) { if (hoi.open) hoi.close(); nhac('Chọn tài khoản để vote'); $('#dn')?.scrollIntoView({block: 'center', behavior: 'smooth'}); return }
   if (S.chon.has(id)) S.chon.delete(id); else if (conLai()) S.chon.add(id); else return;
   khoChon().ghi(JSON.stringify([...S.chon])); capNhat();
 }
@@ -338,6 +341,8 @@ document.addEventListener('click', async ev => {
   else if ('xem' in d) cuaBao(S.cfg.papers.find(p => p.id === d.xem));
   else if ('vote' in d) chonVote(d.vote);
   else if ('gui' in d) guiVote();
+  else if ('tkthu' in d) moCua(`<h3>Chọn tài khoản</h3><p class="nho">Mô phỏng cho bản xem thử. Bản chính thức hiện các tài khoản Google đang có trên máy của người vote.</p>${['Nguyễn Văn Mẫu', 'Trần Thị Mẫu'].map((n, i) => `<button type="button" class="tk" data-vaothu="mau${i + 1}@gmail.com"><i>${n[0]}</i><span><b>${n}</b>mau${i + 1}@gmail.com</span></button>`).join('')}`);
+  else if ('vaothu' in d) { hoi.close(); S.session = d.vaothu; const k = await api('boot'); S.user = k.user; S.voted = k.voted; docChon(); ve() }
   else if ('doi' in d) doiTaiKhoan();
   else if ('muc' in d) { if (d.muc !== muc || sua) { if (!await roiDi()) return; boSua(); muc = d.muc; veQT() } }
   else if ('sua' in d) { sua = d.sua ? chepSau(QT.papers.find(p => p.id === d.sua)) : {id: '', name: '', unit: '', topic: '', content: '', photos: [], show: true}; suaBao(); veDau() }
