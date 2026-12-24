@@ -41,7 +41,7 @@ function caiDat() {
   thuMucAnh_();
 
   const bao = [];
-  for (let i = 1; i <= 20; i++) {
+  for (let i = 1; i <= 22; i++) {
     const so = ('0' + i).slice(-2);
     bao.push(['BT' + so, 'Báo tường số ' + so, '', true, '', '', '']);
   }
