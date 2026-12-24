@@ -119,7 +119,7 @@ function boot_(q) {
 
 function login_(q) {
   const cfg = cauHinh_();
-  const t = kiemTraGoogle_(q.idToken, cfg.clientId);
+  const t = q.accessToken ? kiemTraTruyCap_(q.accessToken, cfg.clientId) : kiemTraGoogle_(q.idToken, cfg.clientId);
   if (!t) return { ok: false, error: 'login' };
   const email = String(t.email).toLowerCase();
   if (cfg.duoi.length && cfg.duoi.indexOf(email.split('@')[1]) < 0) return { ok: false, error: 'domain', allowed: cfg.duoi };
@@ -397,6 +397,22 @@ function kiemTraGoogle_(idToken, clientId) {
   const dung = t.aud === clientId && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) &&
     Number(t.exp) * 1000 > Date.now() && String(t.email_verified) === 'true' && t.sub && t.email;
   return dung ? t : null;
+}
+
+/** Khi đăng nhập bằng nút trên trang: thẻ phải do đúng web này xin, rồi mới hỏi Google tên người dùng. */
+function kiemTraTruyCap_(token, clientId) {
+  if (!token || !clientId) return null;
+  const hoi = (url, opt) => {
+    const o = Object.assign({ muteHttpExceptions: true }, opt || {});
+    let r = UrlFetchApp.fetch(url, o);
+    if (r.getResponseCode() >= 500 || r.getResponseCode() === 429) { Utilities.sleep(700); r = UrlFetchApp.fetch(url, o); }
+    return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
+  };
+  const t = hoi('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token));
+  if (!t || t.aud !== clientId || !(Number(t.exp) * 1000 > Date.now())) return null;
+  const u = hoi('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + token } });
+  if (!u || !u.sub || u.sub !== t.sub || !u.email || String(u.email_verified) !== 'true') return null;
+  return { sub: u.sub, email: u.email, name: u.name };
 }
 
 function ky_(s) {

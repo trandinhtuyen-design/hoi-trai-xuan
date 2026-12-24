@@ -40,7 +40,8 @@ window.canhXuan = canh => {
       float b=1.+.05*sin(t*.8),i=1.5*exp(-pow(d/.017,2.))+.80*exp(-d*30./b)+.30*exp(-d*9./b);
       i=min(i,1.); o=vec4(mix(vec3(1.,.84,.45),vec3(1.,.98,.86),smoothstep(.35,1.,i))*i,i*.9);
     }else if(K>2.5){                                       // nền trại: cờ, mái lều, rèm cửa bay theo gió
-      vec2 z=vec2(1584.,672.),p=uv*z,m=vec2(uv.x,uv.y*.5); vec3 w=texture(M,m).rgb; float y=texture(M,m+vec2(0.,.5)).r,G=gust(t-p.x*.0012);
+      vec2 z=vec2(1584.,672.),p=uv*z,k0=clamp(uv,0.,1.),m=vec2(k0.x,k0.y*.5); // phía trên ảnh là trời kéo dài
+      vec3 w=texture(M,m).rgb; float y=texture(M,m+vec2(0.,.5)).r,G=gust(t-p.x*.0012);
       vec2 e=vec2(0.); float h=p.x*.055;
       e+=w.r*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
       float f=sin(dot(p,vec2(.045,.030))-t*2.3)+.6*sin(dot(p,vec2(.021,-.052))-t*1.7),r=sin(t*1.9-p.x*.03+p.y*.02)+.5*G;
@@ -70,7 +71,7 @@ window.canhXuan = canh => {
     return {x, r: src.height / src.width} };
   const canhHoa = (a, b) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64; const m = g.createRadialGradient(32, 50, 2, 32, 30, 32); m.addColorStop(0, b); m.addColorStop(1, a); g.fillStyle = m; g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(4, 44, 8, 8, 30, 8); g.lineTo(32, 13); g.lineTo(34, 8); g.bezierCurveTo(56, 8, 60, 44, 32, 60); g.fill(); return c };
 
-  let W, H, dpr, chay = false, thay = true, id, t0 = performance.now(), cham = 0, truoc = 0;
+  let W, H, dpr, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0;
   const gust = t => Math.sin(t * .9) + .5 * Math.sin(t * 1.7 + 1.3) + .3 * Math.sin(t * 2.9);
   const ve = (tx, x, y, w, h, {uv = [0, 0, 1, 1], piv = [.5, .5], rot = 0, gio = 0, ben = 0, rung = 0, t = 0, mo = 1, luoi: o = O1, k = 0} = {}) => {
     gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k);
@@ -81,21 +82,21 @@ window.canhXuan = canh => {
   const EN = Array.from({length: 13}, (_, i) => { const xa = i > 7, k = xa ? i - 8 : i;
     return {d: xa ? .52 : 0, xa, x: [0, -.035, .03, -.07, .012, -.02, -.105, -.055][k], y: [0, .05, .07, .02, -.045, .11, .06, -.03][k], p: i * 1.9, s: (xa ? .66 : 1) * [1, .86, .92, .78, .74, .84, .7, .72][k]} });
   const duongEn = (e, t) => { const hep = W < 640, k = (t / 34 + e.d + .28) % 1;
-    return [W * (-.16 + 1.36 * k + e.x * (hep ? 1.7 : 1) + .012 * Math.sin(t * .8 + e.p)), H * ((hep ? .455 : .13) + (e.xa ? -.03 : 0) + (hep ? .035 : .055) * Math.sin(k * 15 + e.x * 9 + (e.xa ? 2 : 0)) + e.y * (hep ? .6 : .85) + .014 * Math.sin(t * 1.1 + e.p * 1.7))] };
+    return [W * (-.16 + 1.36 * k + e.x * (hep ? 1.7 : 1) + .012 * Math.sin(t * .8 + e.p)), H * ((hep ? .56 : .13) + (e.xa ? -.03 : 0) + (hep ? .04 : .055) * Math.sin(k * 15 + e.x * 9 + (e.xa ? 2 : 0)) + e.y * (hep ? .6 : .85) + .014 * Math.sin(t * 1.1 + e.p * 1.7))] };
   const CANH = Array.from({length: 14}, (_, i) => ({p: (i * .377) % 1, y: (i * .618) % 1, s: .7 + (i % 4) * .18, v: .035 + (i % 5) * .008, k: i % 2 ? 'pv' : 'ph'}));
 
   function khung(gio) {
     const t = (gio - t0) / 1000 + 4, hep = W < 640;
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const bw = hep ? W * .47 : Math.min(W * .31, H * .92), S = [W * (hep ? .36 : .352), H * (hep ? .05 : .085)];
+    const bw = hep ? W * .40 : Math.min(W * .31, H * .92), S = [W * (hep ? .345 : .352), H * (hep ? .10 : .085)];
     gl.uniform2f(u.R, W, H); gl.uniform2f(u.S, ...S); gl.uniform1f(u.t, t);
-    const s = Math.max(W / 1584, H / 672), ox = (W - 1584 * s) / 2, oy = H - 672 * s;
-    gl.disable(gl.BLEND); ve(anh.nen, ox, oy, 1584 * s, 672 * s, {k: 3}); gl.enable(gl.BLEND);
+    const s = W / 1584, oy = H - 672 * s; // luôn hiện trọn chiều ngang, thiếu chiều cao thì kéo dài trời
+    gl.disable(gl.BLEND); ve(anh.nen, 0, 0, W, H, {k: 3, uv: [0, -oy / (672 * s), 1, H / (672 * s)]}); gl.enable(gl.BLEND);
     ve(null, 0, 0, W, H, {k: 1});
-    for (const [n, w, y, x, v] of MAY) { const a = anh[n], cw = W * w * (hep ? 1.9 : 1.05), full = W + cw * 2; ve(a, ((x * W + t * v * W / 1100 + cw) % full) - cw, H * y + Math.sin(t * .25 + x * 9) * 3, cw, cw * a.r, {mo: .93}) }
+    for (const [n, w, y, x, v] of MAY) { const a = anh[n], cw = W * w * (hep ? 1.45 : 1.05), full = W + cw * 2; ve(a, ((x * W + t * v * W / 1100 + cw) % full) - cw, H * y + Math.sin(t * .25 + x * 9) * 3, cw, cw * a.r, {mo: .93}) }
     for (const e of EN) {
       const [x, y] = duongEn(e, t), [x2, y2] = duongEn(e, t + .1), vx = (x2 - x) * 10, vy = (y2 - y) * 10, sx = 1;
-      const z = (hep ? 25 : Math.max(34, Math.min(52, W * .034))) * e.s, nhip = (t + e.p) % 4.5, f = nhip < 2.8 ? [0, 1, 3, 1][Math.floor(t * 10 + e.p * 5) % 4] : 2; // vỗ cánh rồi lướt
+      const z = (hep ? 21 : Math.max(34, Math.min(52, W * .034))) * e.s, nhip = (t + e.p) % 4.5, f = nhip < 2.8 ? [0, 1, 3, 1][Math.floor(t * 10 + e.p * 5) % 4] : 2; // vỗ cánh rồi lướt
       const doc = Math.max(-.5, Math.min(.5, Math.atan2(vy, Math.abs(vx) + W * .012))), lat = sx < 0;
       ve(anh.en, x - z * Math.abs(sx) / 2, y - z / 2, z * Math.abs(sx), z, {uv: lat ? [(f + 1) / 4, 0, -.25, 1] : [f / 4, 0, .25, 1], rot: lat ? -doc : doc, mo: .7 + .22 * e.s});
     }
@@ -107,17 +108,17 @@ window.canhXuan = canh => {
     ve(anh.dao, 0, hep ? -4 : -8, bw, bw * anh.dao.r, {gio: bien, t, rung: bw * .0022, luoi: O40});
     ve(anh.mai, W - bw, hep ? -4 : -8, bw, bw * anh.mai.r, {gio: bien, t: t + .6, ben: 1, rung: bw * .0022, luoi: O40});
     den(1, .895, .20, 1.4);
-    const cat = ox < -20, bs = cat ? Math.min(s, W * .36 / 318) : s, bg = 9 * bs; // màn hẹp: bụi hoa dời vào hai góc
-    ve(anh.bd, 0, cat ? H - 222 * bs : oy + 450 * s, 318 * bs, 222 * bs, {gio: bg, t, ben: 2, rung: .9 * bs, luoi: O40});
-    ve(anh.bm, cat ? W - 270 * bs : ox + 1314 * s, cat ? H - 221 * bs : oy + 451 * s, 270 * bs, 221 * bs, {gio: bg, t: t + .8, ben: 3, rung: .9 * bs, luoi: O40});
+    const bs = hep ? s * 1.25 : s, bg = (hep ? 13 : 9) * bs; // màn hẹp: bụi hoa lớn hơn một chút
+    ve(anh.bd, 0, H - 222 * bs, 318 * bs, 222 * bs, {gio: bg, t, ben: 2, rung: .9 * bs, luoi: O40});
+    ve(anh.bm, W - 270 * bs, H - 221 * bs, 270 * bs, 221 * bs, {gio: bg, t: t + .8, ben: 3, rung: .9 * bs, luoi: O40});
     for (const c of CANH) { const p = (c.p + t * c.v) % 1, z = (hep ? 6 : 8.5) * c.s, x = W * (p * 1.15 - .05) + Math.sin(t * .9 + c.y * 20) * 22, y = H * (.12 + c.y * .35 + p * .62) + Math.sin(t * 1.4 + c.p * 30) * 12, xoay = Math.abs(Math.cos(t * 1.6 + c.p * 40)) * .8 + .2; ve(anh[c.k], x, y, z * xoay, z, {rot: t * .9 + c.p * 30, mo: Math.min(1, p * 8, (1 - p) * 6)}) }
     ve(null, 0, 0, W, H, {k: 2});
   }
-  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, cham > 40 ? 1 : 2); cv.width = W * dpr; cv.height = H * dpr }
+  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [3, 2.2, 1.8] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr }
   const it = matchMedia('(prefers-reduced-motion:reduce)');
   function lap(g) {
     id = 0; if (!chay) return;
-    if (truoc && g - truoc > 30 && cham <= 40 && ++cham === 41) co(); // máy yếu: giảm độ nét của lớp chuyển động
+    if (truoc) { dem++; if (g - truoc > 36) cham++; if (dem === 90) { if (cham > 45 && muc < 2) { muc++; co() } dem = cham = 0 } } // máy yếu: giảm dần độ nét, trên điện thoại vẫn giữ đủ rõ
     truoc = g; khung(g); if (!it.matches) id = requestAnimationFrame(lap);
   }
   const bat = () => { const nen = !document.hidden && thay && W; if (nen && !chay) { chay = true; truoc = 0; id ||= requestAnimationFrame(lap) } else if (!nen) chay = false };
