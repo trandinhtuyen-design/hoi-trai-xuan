@@ -22,6 +22,17 @@ window.MAU = (() => {
     if (a === 'admin') return qt();
     if (a === 'upload') return {ok: true, id: d.data};
     if (a === 'savePaper') { const p = structuredClone(d.paper), i = D.papers.findIndex(x => x.id === p.id); if (i < 0) D.papers.push({...p, id: ma(D.papers.length + 1)}); else D.papers[i] = p; return qt() }
+    if (a === 'deletePaper') { const p = D.papers.find(x => x.id === d.id); if (phieu.some(x => x.p === d.id)) { p.show = false; return {...qt(), note: 'Tờ này đã có phiếu chấm nên chỉ được ẩn'} } D.papers = D.papers.filter(x => x !== p); return qt() }
+    if (a === 'setCount') {
+      const n = Number(d.count), hien = D.papers.filter(p => p.show);
+      if (n > hien.length) {
+        D.papers.filter(p => !p.show).slice(0, n - hien.length).forEach(p => p.show = true);
+        while (D.papers.filter(p => p.show).length < n) { const so = Math.max(0, ...D.papers.map(p => Number(p.id.slice(2)))) + 1; D.papers.push({id: ma(so), name: 'Báo tường số ' + String(so).padStart(2, '0'), unit: '', topic: '', content: '', photos: [], show: true}) }
+        return qt();
+      }
+      let an = 0; for (const p of hien.slice(n)) if (phieu.some(x => x.p === p.id) || p.content || p.photos.length || p.unit || p.topic) { p.show = false; an++ } else D.papers = D.papers.filter(x => x !== p);
+      return {...qt(), ...(an ? {note: `Đã ẩn ${an} tờ vì đã có nội dung hoặc phiếu chấm`} : {})};
+    }
     if (a === 'saveCriteria') { let n = D.criteria.length; D.criteria = structuredClone(d.criteria).map(c => ({...c, id: c.id || 'HM' + (++n)})); return qt() }
     if (a === 'saveSettings') { D.settings = {...d.settings}; return qt() }
     const rows = cfg().papers.map(p => { const l = phieu.filter(x => x.p === p.id);

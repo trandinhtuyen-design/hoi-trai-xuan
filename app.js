@@ -25,7 +25,7 @@ async function api(action, data = {}) {
       if (j.ok || !['busy', 'server'].includes(j.error)) { j.lan = i; return j }
       cuoi = j;
     } catch { cuoi = {ok: false, error: 'net'} } finally { clearTimeout(hen) }
-    if (['savePaper', 'upload'].includes(action) && cuoi.error === 'net') break; // tránh thêm trùng khi không rõ lần trước đã lưu chưa
+    if (['savePaper', 'upload', 'setCount'].includes(action) && cuoi.error === 'net') break; // tránh thêm trùng khi không rõ lần trước đã lưu chưa
   }
   return cuoi;
 }
@@ -35,7 +35,7 @@ const S = {session: THU ? null : phien.doc(), user: null, voted: {}, cfg: null, 
 const LOI = {
   net: 'Mạng yếu, chưa gửi được. Bấm lại nhé.', busy: 'Đang đông người gửi. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi bấm lại.',
   login: 'Hãy đăng nhập lại.', domain: 'Email này không được phép chấm. Hãy chọn tài khoản khác.', closed: 'Đã khóa chấm điểm.', paper: 'Không tìm thấy tờ báo. Hãy quét lại mã.',
-  scores: 'Hạng mục vừa thay đổi. Tải lại trang để chấm.', pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
+  scores: 'Hạng mục vừa thay đổi. Tải lại trang để chấm.', pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên.', count: 'Số lượng phải từ 1 đến 200.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
 const gio = t => { const d = new Date(t), h = n => String(n).padStart(2, '0'); return `${h(d.getHours())}:${h(d.getMinutes())} ngày ${h(d.getDate())}/${h(d.getMonth() + 1)}` };
@@ -209,7 +209,7 @@ async function luu(action, data, xong) {
   const b = $('#luu'), t = b.textContent; b.disabled = true; b.textContent = 'Đang lưu…'; $('#loi').innerHTML = '';
   const k = await api(action, {pin, ...data});
   if (!k.ok) { b.disabled = false; b.textContent = t; $('#loi').innerHTML = loi(k.error); return }
-  QT = k; S.cfg = k.config; banSua = false; nhac('Đã lưu'); xong();
+  QT = k; S.cfg = k.config; banSua = false; nhac(k.note || 'Đã lưu'); xong();
 }
 
 // Kết quả
@@ -228,8 +228,16 @@ async function mucKQ(ngam) {
 // Tờ báo
 function mucBao() {
   if (sua) return suaBao();
-  khung(`<div class="dong"><b>${QT.papers.length} tờ báo</b><button class="btn" data-sua="">Thêm tờ báo</button></div>
+  const n = QT.papers.filter(p => p.show).length;
+  khung(`<div class="dong" style="flex-wrap:wrap"><form class="soto" id="fso"><b>Số tờ báo</b><button type="button" class="btn phu" data-bot aria-label="Bớt một tờ">−</button><input class="o" type="number" id="s-to" min="1" max="200" value="${n}" aria-label="Số tờ báo" required><button type="button" class="btn phu" data-cong aria-label="Thêm một tờ">+</button><button class="btn" id="luu" hidden>Áp dụng</button>${nutI('tin', 'Giải thích số lượng', 'data-soto')}</form><button class="btn" data-sua="">Thêm tờ báo</button></div><div id="loi"></div>
    <ul class="hangbao" style="margin-top:14px">${QT.papers.map(p => `<li class="${p.show ? '' : 'an'}">${p.photos[0] ? img(p.photos[0], 200, 'class="h"') : '<span class="h"></span>'}<div><b>${esc(p.name)}</b><small>${[p.unit && esc(p.unit), p.photos.length ? p.photos.length + ' ảnh' : 'Chưa có ảnh', p.content || p.topic ? '' : 'Chưa có nội dung', p.show ? '' : 'Đang ẩn'].filter(Boolean).join(' · ')}</small></div><button class="btn phu" data-sua="${esc(p.id)}">Sửa</button></li>`).join('')}</ul>`);
+  const o = $('#s-to'), doi = () => { $('#luu').hidden = !o.value || Number(o.value) === n };
+  $('[data-bot]').onclick = () => { o.value = Math.max(1, Number(o.value) - 1); doi() }; $('[data-cong]').onclick = () => { o.value = Math.min(200, Number(o.value) + 1); doi() }; o.oninput = doi;
+  $('#fso').onsubmit = async e => {
+    e.preventDefault(); const m = Number(o.value), bo = QT.papers.filter(p => p.show).slice(m); if (m === n) return;
+    if (bo.length && !await xacNhan(`Giảm còn ${m} tờ báo?`, `Sẽ bỏ: ${bo.slice(0, 6).map(p => esc(p.name)).join(', ')}${bo.length > 6 ? ` và ${bo.length - 6} tờ nữa` : ''}.`, 'Giảm', 'Giữ nguyên')) return;
+    luu('setCount', {count: m}, veQT);
+  };
 }
 function suaBao() {
   const p = sua;
@@ -239,7 +247,7 @@ function suaBao() {
    <label>Chủ đề<input class="o" id="b-topic" maxlength="200" value="${esc(p.topic)}"></label>
    <label>Nội dung cho người chấm xem<textarea class="o" id="b-content" rows="8" maxlength="3000" placeholder="Ý tưởng, thông điệp, các bài viết chính, chất liệu…">${esc(p.content)}</textarea></label>
    <label class="bat"><input type="checkbox" id="b-show" ${p.show ? 'checked' : ''}>Hiển thị cho người chấm</label><div id="loi"></div>
-   <div class="daylen"><button type="button" class="btn phu" data-huy>Hủy</button><button type="button" class="btn phu" data-thu>Xem thử</button><button class="btn" id="luu">Lưu</button></div></form>`);
+   <div class="daylen">${p.id ? '<button type="button" class="link" data-xoabao style="color:var(--son);margin-right:auto">Xóa tờ báo</button>' : ''}<button type="button" class="btn phu" data-huy>Hủy</button><button type="button" class="btn phu" data-thu>Xem thử</button><button class="btn" id="luu">Lưu</button></div></form>`);
   veKho();
   $('#fbao').oninput = e => { const k = e.target.id.slice(2); if (e.target.id.startsWith('b-')) { p[k] = k === 'show' ? e.target.checked : e.target.value; banSua = true } };
   $('#fbao').onsubmit = e => { e.preventDefault(); if (dangTai) return nhac('Chờ ảnh tải xong'); luu('savePaper', {paper: p}, () => { sua = null; veQT(); veDau() }) };
@@ -332,6 +340,8 @@ document.addEventListener('click', async ev => {
   else if ('muc' in d) { if (d.muc !== muc || sua) { if (!await roiDi()) return; boSua(); muc = d.muc; veQT() } }
   else if ('sua' in d) { sua = d.sua ? chepSau(QT.papers.find(p => p.id === d.sua)) : {id: '', name: '', unit: '', topic: '', content: '', photos: [], show: true}; suaBao(); veDau() }
   else if ('huy' in d) { if (await roiDi()) { boSua(); mucBao(); veDau() } }
+  else if ('soto' in d) moCua('<h3>Số tờ báo</h3><p>Tăng: thêm tờ mới ở cuối danh sách, có mã QR riêng. Tờ đang ẩn sẽ hiện lại trước.</p><p>Giảm: bỏ từ cuối danh sách. Tờ đã có nội dung hoặc phiếu chấm chỉ bị ẩn, không mất dữ liệu.</p>');
+  else if ('xoabao' in d) { if (await xacNhan(`Xóa ${esc(sua.name)}?`, 'Ảnh và nội dung của tờ này sẽ mất. Tờ đã có phiếu chấm thì chỉ bị ẩn.', 'Xóa', 'Giữ lại')) luu('deletePaper', {id: sua.id}, () => { sua = null; veQT(); veDau() }) }
   else if ('thu' in d) cuaBao(sua);
   else if ('bia' in d) { sua.photos.unshift(...sua.photos.splice(d.bia, 1)); banSua = true; veKho() }
   else if ('xoa' in d) { sua.photos.splice(d.xoa, 1); banSua = true; veKho() }

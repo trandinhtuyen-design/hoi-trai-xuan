@@ -96,7 +96,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const ham = { boot: boot_, login: login_, vote: vote_, results: results_,
-      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, saveSettings: luuCaiDat_, upload: taiAnh_ }[q.action];
+      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, saveSettings: luuCaiDat_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -211,9 +211,61 @@ function duLieuQT_() {
 
 function coKhoa_(viec) {
   const lock = LockService.getScriptLock();
+  let note;
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  try { viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
-  return duLieuQT_();
+  try { note = viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  return Object.assign(duLieuQT_(), note ? { note: note } : {});
+}
+
+/** Số thứ tự lớn nhất đang có trong các mã BT01, BT02… */
+function soLonNhat_(ma) { return ma.reduce((m, x) => Math.max(m, Number((String(x).match(/^BT(\d+)$/) || [])[1]) || 0), 0); }
+function maBao_(so) { return 'BT' + ('0' + so).slice(-Math.max(2, String(so).length)); }
+function coPhieu_() { const o = {}; bang_(TAB.phieu, 3).forEach(r => { if (r[0]) o[String(r[2]).trim()] = true; }); return o; }
+
+/**
+ * Tăng: hiện lại các tờ đang ẩn trước, thiếu thì thêm tờ mới. Giảm: bỏ dần từ cuối danh sách;
+ * tờ trống thì xóa, tờ đã có nội dung hoặc phiếu chấm thì chỉ ẩn để không mất dữ liệu.
+ */
+function datSoTo_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const n = Math.floor(Number(q.count));
+  if (!(n >= 1 && n <= 200)) return { ok: false, error: 'count' };
+  return coKhoa_(() => {
+    CacheService.getScriptCache().remove('cfg');
+    const sh = tab_(TAB.bao), dong = bang_(TAB.bao, COT_BAO.length), phieu = coPhieu_(), cu = cauHinh_().allPapers;
+    const hang = id => dong.findIndex(r => String(r[0]).trim() === id) + 2;
+    let hien = cu.filter(p => p.show).length;
+    if (n > hien) {
+      cu.filter(p => !p.show).slice(0, n - hien).forEach(p => { sh.getRange(hang(p.id), 4).setValue(true); hien++; });
+      let so = soLonNhat_(cu.map(p => p.id));
+      const moi = [];
+      for (; hien < n; hien++) { so++; moi.push([maBao_(so), 'Báo tường số ' + ('0' + so).slice(-Math.max(2, String(so).length)), '', true, '', '', '']); }
+      if (moi.length) {
+        const dau = sh.getLastRow() + 1;
+        sh.getRange(dau, 4, moi.length, 1).insertCheckboxes();
+        sh.getRange(dau, 1, moi.length, COT_BAO.length).setValues(moi);
+      }
+      return;
+    }
+    let an = 0;
+    const xoa = [];
+    cu.filter(p => p.show).slice(n).forEach(p => {
+      if (phieu[p.id] || p.content || p.topic || p.unit || p.photos.length) { sh.getRange(hang(p.id), 4).setValue(false); an++; } else xoa.push(hang(p.id));
+    });
+    xoa.sort((a, b) => b - a).forEach(i => sh.deleteRow(i));
+    return an ? 'Đã ẩn ' + an + ' tờ vì đã có nội dung hoặc phiếu chấm' : '';
+  });
+}
+
+function xoaBao_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  return coKhoa_(() => {
+    const id = String(q.id || '').trim(), i = bang_(TAB.bao, 1).findIndex(r => String(r[0]).trim() === id);
+    if (i < 0) return;
+    const sh = tab_(TAB.bao);
+    if (coPhieu_()[id]) { sh.getRange(i + 2, 4).setValue(false); return 'Tờ này đã có phiếu chấm nên chỉ được ẩn'; }
+    sh.deleteRow(i + 2);
+  });
 }
 
 function luuBao_(q) {
@@ -224,8 +276,7 @@ function luuBao_(q) {
     const sh = tab_(TAB.bao), ma = bang_(TAB.bao, 1).map(r => String(r[0]).trim());
     let i = ma.indexOf(String(p.id || '').trim()), id = p.id;
     if (!p.id || i < 0) {
-      const so = ma.reduce((m, x) => Math.max(m, Number((x.match(/^BT(\d+)$/) || [])[1]) || 0), 0) + 1;
-      id = 'BT' + ('0' + so).slice(-Math.max(2, String(so).length)); i = ma.length;
+      id = maBao_(soLonNhat_(ma) + 1); i = ma.length;
     }
     const o = sh.getRange(i + 2, 4); o.insertCheckboxes();
     sh.getRange(i + 2, 1, 1, COT_BAO.length).setValues([[id, chu_(cat_(p.name, 120)), chu_(cat_(p.unit, 160)), p.show !== false,
