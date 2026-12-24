@@ -64,6 +64,9 @@ addEventListener('error', e => { // ảnh Drive lỗi thì thử đường dẫn
   const i = e.target; if (i.tagName !== 'IMG' || !i.dataset.id || i.dataset.lai) return;
   i.dataset.lai = 1; i.src = `https://drive.google.com/thumbnail?id=${i.dataset.id}&sz=w${i.dataset.w}`;
 }, true);
+document.addEventListener('load', e => { // khung A4 dọc: ảnh chụp ngang thì hiện trọn, không cắt hai bên
+  const i = e.target; if (i.tagName === 'IMG' && i.closest('.luoi .t') && !i.classList.contains('tr')) i.classList.toggle('ngang', i.naturalWidth > i.naturalHeight * .9);
+}, true);
 function phongTo(ds, i) {
   xem.innerHTML = `<div class="ds">${ds.map(u => `<div>${img(u, 1600)}</div>`).join('')}</div>` + nutI('x', 'Đóng', 'data-dong'); xem.showModal();
   const d = xem.firstChild; d.scrollLeft = i * d.clientWidth;
