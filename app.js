@@ -173,7 +173,7 @@ function ve(e) {
   if (location.hash === '#quan-tri') { capNhat(); return veQT() }
   const ma = maBao(); S.bao = S.cfg.papers.find(p => p.id.toUpperCase() === ma) || null; baoDangXem = S.bao;
   if (ma && S.bao) main.innerHTML = ghiThu() + `<section class="to">${oTren(e)}${tongQuan(S.bao, nutHD)}<div class="giua">${khungVote(S.bao)}<p><button class="link" data-mo="">Xem tất cả ${S.cfg.papers.length} tờ báo</button></p></div></section>`;
-  else { main.className = 'vua'; main.innerHTML = ghiThu() + `<section class="to"><div class="dong"><h2>Vote báo tường</h2>${nutHD}</div>${oTren(e)}
+  else { main.className = 'vua'; main.innerHTML = ghiThu() + `<section class="to" aria-label="Danh sách báo tường"><div class="dong tren"><div>${oTren(e)}</div>${nutHD}</div>
     <ul class="luoi">${S.cfg.papers.map(p => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 400) : '<img class="tr" src="hoa-mai.webp" alt="">'}</span><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b></button>${khungVote(p)}</li>`).join('')}</ul></section>` }
   ganDN(); capNhat();
 }
