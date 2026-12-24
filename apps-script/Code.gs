@@ -5,8 +5,8 @@
  */
 
 const TAB = { cfg: 'Cấu hình', bao: 'Báo tường', hm: 'Tiêu chí', phieu: 'Lượt vote', kq: 'Kết quả' };
-const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Gmail', 'Họ tên', 'Trạng thái', 'Lúc đổi'];
-const DA_DOI = 'Đã đổi'; // vote bị người vote rút lại để chuyển sang tờ khác, không tính vào kết quả
+const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Gmail', 'Họ tên'];
+const DA_DOI = 'Đã đổi'; // dấu của bản cũ ở cột G; nay vote bị hủy thì xóa hẳn dòng
 const COT_BAO = ['Mã', 'Tên tờ báo', 'Đơn vị thực hiện', 'Hiển thị', 'Chủ đề', 'Nội dung', 'Ảnh'];
 const COT_HM = ['Mã', 'Tiêu chí', 'Diễn giải', 'Hiển thị'];
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập: chỉ cần đăng nhập một lần cho cả hội trại
@@ -17,6 +17,7 @@ const TY_LE = 55; // mặc định: mỗi người được vote 55% tổng số
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Hội Trại Xuân')
     .addItem('Cập nhật tab Kết quả', 'capNhatKetQua')
+    .addItem('Dọn các vote đã hủy của bản cũ', 'donPhieuDaHuy')
     .addItem('Xóa hết lượt vote thử', 'xoaPhieuThu')
     .addToUi();
 }
@@ -93,6 +94,18 @@ function xoaPhieuThu() {
   capNhatKetQua();
 }
 
+/** Bản cũ giữ lại vote đã hủy và ghi "Đã đổi". Hàm này xóa các dòng đó và bỏ hai cột không còn dùng. */
+function donPhieuDaHuy() {
+  coKhoa_(() => {
+    const sh = tab_(TAB.phieu), bo = [];
+    bang_(TAB.phieu, 7).forEach((r, i) => { if (r[6] === DA_DOI) bo.push(i + 2); });
+    bo.reverse().forEach(i => sh.deleteRow(i));
+    if (sh.getRange(1, 7).getValues()[0][0] === 'Trạng thái') sh.deleteColumns(7, 2);
+    SpreadsheetApp.flush();
+    capNhatKetQua();
+  });
+}
+
 /* ---------- API cho trang web ---------- */
 
 function doGet() {
@@ -139,6 +152,7 @@ function vote_(q) {
   if (!(bao.length + bo.length) || bao.some(p => !p)) return { ok: false, error: 'paper' };
 
   const luc = new Date();
+  let doi = false;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
   try {
@@ -146,23 +160,29 @@ function vote_(q) {
     if (!cauHinh_().open) return { ok: false, error: 'closed' };
     // Kiểm tra trong lúc khóa để gửi từ hai máy cùng lúc cũng không vượt số lượt.
     // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
-    const sh = tab_(TAB.phieu), cuoi = sh.getLastRow(), cua = {};
-    bang_(TAB.phieu, COT_PHIEU.length).forEach((r, i) => {
+    const sh = tab_(TAB.phieu), cua = {};
+    bang_(TAB.phieu, 7).forEach((r, i) => {
       const k = String(r[0]).split('|');
       if (k[1] !== u.s) return;
       if (r[6] !== DA_DOI) cua[k[0]] = i + 2;
     });
     const moi = bao.filter(p => !cua[p.id]), rut = bo.filter(id => cua[id]);
     if (moi.length && Object.keys(cua).length - rut.length + moi.length > cfg.quota) return Object.assign({ ok: false, error: 'quota' }, daVote_(u.s));
-    rut.forEach(id => sh.getRange(cua[id], 7, 1, 2).setValues([[DA_DOI, luc]]));
-    if (moi.length) sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n), '', '']));
+    // Hủy vote: xóa hẳn dòng khỏi Sheet, xóa từ dưới lên để số dòng phía trên không bị lệch
+    rut.map(id => cua[id]).sort((a, b) => b - a).forEach(i => sh.deleteRow(i));
+    if (moi.length) {
+      const cuoi = sh.getLastRow(), thieu = cuoi + moi.length - sh.getMaxRows();
+      if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 500); // Sheet hết dòng trống thì nối thêm
+      sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n)]));
+    }
+    doi = rut.length > 0;
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
 
   const cache = CacheService.getScriptCache();
-  if (!cache.get('kq')) {
+  if (doi || !cache.get('kq')) { // có vote bị hủy thì cập nhật tab Kết quả ngay
     cache.put('kq', '1', 60);
     try { capNhatKetQua(); } catch (err) { console.error(err); } // vote đã lưu, lỗi bảng tổng hợp không ảnh hưởng
   }
@@ -378,7 +398,7 @@ function congKhai_(c) {
 /** Các tờ đang được người này vote. */
 function daVote_(sub) {
   const kq = {};
-  bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
+  bang_(TAB.phieu, 7).forEach(r => {
     const k = String(r[0]).split('|');
     if (k[1] === sub && r[6] !== DA_DOI) kq[k[0]] = r[1] ? new Date(r[1]).getTime() : 1;
   });
@@ -389,7 +409,7 @@ function daVote_(sub) {
 function tongHop_(cfg) {
   const dem = {}, nguoi = {};
   let tong = 0;
-  bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
+  bang_(TAB.phieu, 7).forEach(r => {
     if (!r[0] || r[6] === DA_DOI) return;
     const id = String(r[2]).trim();
     tong++; dem[id] = (dem[id] || 0) + 1; nguoi[String(r[0]).split('|')[1]] = 1;
