@@ -7,20 +7,20 @@ window.MAU = (() => {
   Object.assign(papers[1], {unit: 'Đơn vị mẫu', topic: 'Tết quê (nội dung mẫu)', photos: ['mau-bao-tuong-2.webp'], content: 'Bức tranh chợ Tết ngày xưa ghép từ vải vụn, kèm sáu bài viết về món ăn ngày Tết của ba miền.'});
   const criteria = [['Nội dung', 'Bài viết đúng chủ đề, có thông điệp, câu chữ chỉn chu.'], ['Trình bày', 'Bố cục rõ ràng, màu sắc hài hòa, dễ đọc.'], ['Sáng tạo', 'Ý tưởng mới lạ, chất liệu và cách thể hiện độc đáo.']]
     .map(([name, d], i) => ({id: 'TC' + (i + 1), name, desc: d + ' (Mẫu)', show: true}));
-  const D = {settings: {title: 'Hội Trại Xuân', banner: '', guide: '', open: true, percent: 55, percentChange: 50}, papers, criteria};
-  const doi = {}; let phieu = Array.from({length: 40 * 22}, (_, i) => ({v: Math.floor(i / 22), k: i % 22})).filter(({v, k}) => (v * 13 + k * k * 5 + k * 3) % 41 < 34 - k * 1.1).map(({v, k}) => ({u: 'mau' + v, p: papers[k * 7 % 22].id}));
-  const cfg = () => { const {percent, percentChange, ...k} = D.settings, ps = D.papers.filter(p => p.show), quota = Math.max(1, Math.round(ps.length * percent / 100)); return {...k, clientId: '', quota, maxChange: Math.floor(quota * percentChange / 100), papers: ps, criteria: D.criteria.filter(c => c.show)} };
+  const D = {settings: {title: 'Hội Trại Xuân', banner: '', guide: '', open: true, percent: 55}, papers, criteria};
+  let phieu = Array.from({length: 40 * 22}, (_, i) => ({v: Math.floor(i / 22), k: i % 22})).filter(({v, k}) => (v * 13 + k * k * 5 + k * 3) % 41 < 34 - k * 1.1).map(({v, k}) => ({u: 'mau' + v, p: papers[k * 7 % 22].id}));
+  const cfg = () => { const {percent, ...k} = D.settings, ps = D.papers.filter(p => p.show), quota = Math.max(1, Math.round(ps.length * percent / 100)); return {...k, clientId: '', quota, papers: ps, criteria: D.criteria.filter(c => c.show)} };
   const qt = () => structuredClone({ok: true, config: cfg(), papers: D.papers, criteria: D.criteria, settings: D.settings, votes: phieu.length});
   return async (a, d) => {
     await new Promise(r => setTimeout(r, 200));
-    const cua = () => phieu.filter(x => x.u === d.session), daVote = () => Object.fromEntries(cua().map(x => [x.p, x.t])), kem = () => ({voted: daVote(), changed: doi[d.session] || 0});
+    const cua = () => phieu.filter(x => x.u === d.session), daVote = () => Object.fromEntries(cua().map(x => [x.p, x.t])), kem = () => ({voted: daVote()});
     if (a === 'boot') return {ok: true, config: structuredClone(cfg()), ...(d.session ? {user: {email: d.session, name: d.session.split('@')[0]}, ...kem()} : {})};
     if (a === 'vote') {
+      if (!D.settings.open) return {ok: false, error: 'closed'};
       const moi = d.papers.filter(p => !daVote()[p]);
       const rut = (d.remove || []).filter(p => daVote()[p]);
-      if ((doi[d.session] || 0) + rut.length > cfg().maxChange && rut.length) return {ok: false, error: 'change', ...kem()};
       if (cua().length - rut.length + moi.length > cfg().quota) return {ok: false, error: 'quota', ...kem()};
-      doi[d.session] = (doi[d.session] || 0) + rut.length; phieu = phieu.filter(x => x.u !== d.session || !rut.includes(x.p));
+      phieu = phieu.filter(x => x.u !== d.session || !rut.includes(x.p));
       phieu.push(...moi.map(p => ({u: d.session, p, t: Date.now()}))); return {ok: true, ...kem()};
     }
     if (a === 'admin') return qt();
@@ -38,7 +38,8 @@ window.MAU = (() => {
       return {...qt(), ...(an ? {note: `Đã ẩn ${an} tờ vì đã có nội dung hoặc lượt vote`} : {})};
     }
     if (a === 'saveCriteria') { let n = D.criteria.length; D.criteria = structuredClone(d.criteria).map(c => ({...c, id: c.id || 'TC' + (++n)})); return qt() }
-    if (a === 'saveSettings') { D.settings = {...d.settings}; return qt() }
+    if (a === 'saveSettings') { D.settings = {...d.settings, open: D.settings.open}; return qt() }
+    if (a === 'setOpen') { D.settings.open = d.open; return qt() }
     const rows = cfg().papers.map(p => ({id: p.id, name: p.name, unit: p.unit, votes: phieu.filter(x => x.p === p.id).length})).sort((x, y) => y.votes - x.votes);
     rows.forEach((r, i) => r.rank = !r.votes ? null : i && rows[i - 1].votes === r.votes ? rows[i - 1].rank : i + 1);
     return {ok: true, config: cfg(), rows, votes: phieu.length, voters: new Set(phieu.map(x => x.u)).size};
