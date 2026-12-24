@@ -31,10 +31,10 @@ async function api(action, data = {}) {
 }
 
 /* ---------- Trạng thái ---------- */
-const S = {session: THU ? null : phien.doc(), user: null, voted: {}, cfg: null, bao: null, chon: new Set()};
+const S = {session: THU ? null : phien.doc(), user: null, voted: {}, changed: 0, cfg: null, bao: null, chon: new Set(), bo: new Set()};
 const LOI = {
   net: 'Mạng yếu, chưa gửi được. Bấm lại nhé.', busy: 'Đang đông người gửi. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi bấm lại.',
-  login: 'Hãy đăng nhập lại.', popup: 'Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại.', domain: 'Email này không được phép vote. Hãy chọn tài khoản khác.', closed: 'Đã khóa vote.', quota: 'Số tờ chọn vượt quá số lượt vote còn lại.', paper: 'Không tìm thấy tờ báo. Hãy quét lại mã.',
+  login: 'Hãy đăng nhập lại.', popup: 'Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại.', domain: 'Email này không được phép vote. Hãy chọn tài khoản khác.', closed: 'Đã khóa vote.', quota: 'Số tờ chọn vượt quá số lượt vote còn lại.', change: 'Bạn đã dùng hết số lần được đổi bài.', paper: 'Không tìm thấy tờ báo. Hãy quét lại mã.',
   pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên.', count: 'Số lượng phải từ 1 đến 200.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
@@ -53,7 +53,7 @@ const xacNhan = (tieuDe, chu, nut, huy = 'Xem lại') => new Promise(ok => {
 let henNhac; const nhac = t => { const n = $('#nhac'); n.textContent = t; n.hidden = false; clearTimeout(henNhac); henNhac = setTimeout(() => n.hidden = true, 2500) };
 const tieuChi = () => S.cfg.criteria.length ? `<h3>Tiêu chí</h3><ul>${S.cfg.criteria.map(c => `<li><b>${esc(c.name)}</b>${c.desc ? `: ${esc(c.desc)}` : ''}</li>`).join('')}</ul>` : '';
 const huongDan = () => moCua(`<h3>Cách vote</h3><ol><li>Quét mã, bấm <b>Đăng Nhập Để Vote</b> và chọn tài khoản Google trên máy. Chỉ cần một lần.</li><li>Bấm vào ảnh để xem nội dung từng tờ báo.</li><li>Bấm <b>Vote</b> ở những tờ bạn thích. Bấm lại để bỏ chọn.</li><li>Bấm <b>Gửi vote</b> để hoàn tất.</li></ol>
-  <p>Mỗi Gmail có <b>${S.cfg.quota} lượt vote</b>${S.cfg.quota > 1 ? ', mỗi tờ một lượt' : ''}. Gửi rồi không đổi được. Chưa dùng hết thì gửi thêm sau vẫn được.</p>${tieuChi()}${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và lượt vote của bạn để tránh vote trùng.</p>`);
+  <p>Mỗi Gmail có <b>${S.cfg.quota} lượt vote</b>${S.cfg.quota > 1 ? ', mỗi tờ một lượt' : ''}. Không bắt buộc dùng hết, chưa dùng hết thì gửi thêm sau vẫn được.</p>${S.cfg.maxChange ? `<p>Đã gửi vẫn đổi được tối đa <b>${S.cfg.maxChange} bài</b>: bấm vào nút <b>Đã vote</b> để bỏ, rồi chọn bài khác và gửi lại.</p>` : '<p>Gửi rồi không đổi được.</p>'}<p>Đã đăng nhập thì không đổi tài khoản khác.</p>${tieuChi()}${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và lượt vote của bạn để tránh vote trùng.</p>`);
 
 /* ---------- Ảnh ---------- */
 const laLink = u => /^(https?|blob|data):|\.(webp|png|jpe?g)$/i.test(u);
@@ -109,7 +109,7 @@ async function chuanBiDN() {
       const b = $('#gsi .btn'); if (b) { b.disabled = true; b.textContent = 'Đang đăng nhập…' }
       const k = await api('login', du); dangVao = false;
       if (!k.ok) return ve(k.error);
-      ghiPhien(k.session); S.user = k.user; S.voted = k.voted; docChon(); ve();
+      ghiPhien(k.session); S.user = k.user; nhanVote(k); docChon(); ve();
     };
     // Bấm nút: mở bảng chọn các tài khoản Google đang có trên máy
     mayDN = google.accounts.oauth2.initTokenClient({client_id: S.cfg.clientId, scope: 'openid email profile', prompt: 'select_account',
@@ -124,21 +124,31 @@ async function dangNhapGoogle() {
   if (!mayDN) { await chuanBiDN(); if (!mayDN) return nhac('Mạng yếu, bấm lại nhé'); }
   mayDN.requestAccessToken();
 }
-function doiTaiKhoan() { ghiPhien(null); S.user = null; S.voted = {}; S.chon.clear(); try { google.accounts.id.disableAutoSelect() } catch {} ve() }
 
 /* ---------- Người vote ---------- */
 const DAU = '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>';
-const conLai = () => Math.max(0, S.cfg.quota - Object.keys(S.voted).length - S.chon.size); // đã trừ các tờ đang chọn
-// Các tờ đang chọn được nhớ trên máy, quét mã tờ khác hay tải lại trang vẫn còn
+const nhanVote = k => { S.voted = k.voted || {}; S.changed = k.changed || 0 };
+const conLai = () => Math.max(0, S.cfg.quota - Object.keys(S.voted).length + S.bo.size - S.chon.size); // đã trừ các tờ đang chọn, cộng lại các tờ định bỏ
+const conDoi = () => Math.max(0, S.cfg.maxChange - S.changed - S.bo.size);
+// Các tờ đang chọn hoặc định bỏ được nhớ trên máy, quét mã tờ khác hay tải lại trang vẫn còn
 const khoChon = () => kho('dmx-chon-' + (S.user?.email || ''), () => THU ? sessionStorage : localStorage);
+const ghiChon = () => khoChon().ghi(JSON.stringify({c: [...S.chon], b: [...S.bo]}));
 function docChon() {
-  S.chon = new Set(); if (!S.user) return;
-  try { for (const id of JSON.parse(khoChon().doc()) || []) if (!S.voted[id] && conLai() && S.cfg.papers.some(p => p.id === id)) S.chon.add(id) } catch {}
+  S.chon = new Set(); S.bo = new Set(); if (!S.user) return;
+  try {
+    const k = JSON.parse(khoChon().doc()) || {};
+    for (const id of k.b || []) if (S.voted[id] && conDoi()) S.bo.add(id);
+    for (const id of k.c || []) if (!S.voted[id] && conLai() && S.cfg.papers.some(p => p.id === id)) S.chon.add(id);
+  } catch {}
 }
 const ghiThu = () => THU ? '<p class="thu">Bản xem thử, dữ liệu không được lưu</p>' : '';
 const nutHD = nutI('hoi', 'Cách vote', 'data-hd');
 function nutVote(b) {
-  if (S.voted[b.id]) return `<span class="davote">${DAU}Đã vote</span>`;
+  if (S.voted[b.id]) {
+    const bo = S.bo.has(b.id);
+    if (!S.cfg.open || (!bo && !conDoi())) return `<span class="davote">${DAU}Đã vote</span>`;
+    return `<button type="button" class="btn vote ${bo ? 'bo1' : 'voted1'}" data-bo="${esc(b.id)}" aria-pressed="${!bo}" title="${bo ? 'Bấm để giữ lại vote' : 'Bấm để bỏ, đổi sang bài khác'}">${bo ? 'Sẽ bỏ' : DAU + 'Đã vote'}</button>`;
+  }
   if (!S.cfg.open) return '';
   const c = S.chon.has(b.id);
   return `<button type="button" class="btn vote ${c ? 'chon1' : ''}" data-vote="${esc(b.id)}" aria-pressed="${c}" ${!c && S.user && !conLai() ? 'disabled' : ''}>${c ? DAU + 'Đã chọn' : 'Vote'}</button>`;
@@ -146,10 +156,10 @@ function nutVote(b) {
 const khungVote = b => `<span class="nv" data-nv="${esc(b.id)}">${nutVote(b)}</span>`;
 function capNhat() { // chỉ vẽ lại nút, ô lượt vote và thanh gửi để trang không giật
   for (const n of $$('.nv')) { const b = S.cfg.papers.find(p => p.id === n.dataset.nv), f = n.contains(document.activeElement); if (b) n.innerHTML = nutVote(b); if (f) n.querySelector('button')?.focus() }
-  for (const l of $$('[data-li]')) l.className = S.voted[l.dataset.li] ? 'roi' : S.chon.has(l.dataset.li) ? 'dangchon' : '';
+  for (const l of $$('[data-li]')) l.className = S.bo.has(l.dataset.li) ? 'dangbo' : S.voted[l.dataset.li] ? 'roi' : S.chon.has(l.dataset.li) ? 'dangchon' : '';
   if ($('#oluot')) $('#oluot').innerHTML = oLuot();
-  const g = $('#gbar'), co = S.user && S.chon.size && S.cfg.open && location.hash !== '#quan-tri'; g.hidden = !co; document.body.classList.toggle('cogbar', !!co);
-  if (co) g.innerHTML = `<div><b>Đã chọn ${S.chon.size} tờ</b><span>${conLai() ? `Còn ${conLai()} lượt` : 'Đã đủ lượt vote'}</span></div><button class="btn" data-gui>Gửi vote</button>`;
+  const g = $('#gbar'), n = S.chon.size, b = S.bo.size, co = S.user && (n || b) && S.cfg.open && location.hash !== '#quan-tri'; g.hidden = !co; document.body.classList.toggle('cogbar', !!co);
+  if (co) g.innerHTML = `<div><b>${b ? `Bỏ ${b}, vote thêm ${n}` : `Đã chọn ${n} tờ`}</b><span>${conLai() ? `Còn ${conLai()} lượt vote` : 'Đã đủ lượt vote'}</span></div>${b ? '<button class="link" data-thoi>Thôi</button>' : ''}<button class="btn" data-gui>${b ? 'Gửi thay đổi' : 'Gửi vote'}</button>`;
 }
 // Ô trên cùng: đăng nhập, hoặc số lượt vote còn lại
 function oTren(e) {
@@ -158,7 +168,7 @@ function oTren(e) {
   return `<div class="luot" id="oluot">${oLuot()}</div>${e ? loi(e) : ''}`;
 }
 const oLuot = () => { const q = S.cfg.quota, c = conLai(), n = Object.keys(S.voted).length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${esc(S.user.email)}</span></div><button type="button" class="link" data-doi>Đổi</button>` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${n && S.cfg.maxChange ? `Được đổi ${conDoi()} bài · ` : ''}${esc(S.user.email)}</span></div>` };
 function dangNhap(e) {
   if (TRONG_APP) return `<div class="giua">${moNgoai()}</div>`;
   return `${e ? loi(e) : ''}<div id="gsi"><button type="button" class="btn" data-dn>Đăng Nhập Để Vote</button></div>`;
@@ -184,18 +194,24 @@ let dangGui = false;
 function chonVote(id) {
   if (!S.user) { if (hoi.open) hoi.close(); nhac('Đăng nhập để vote'); $('#dn')?.scrollIntoView({block: 'center', behavior: 'smooth'}); return }
   if (S.chon.has(id)) S.chon.delete(id); else if (conLai()) S.chon.add(id); else return;
-  khoChon().ghi(JSON.stringify([...S.chon])); capNhat();
+  ghiChon(); capNhat();
+}
+function boVote(id) { // bỏ một vote đã gửi để đổi sang bài khác; chỉ có hiệu lực sau khi gửi
+  if (S.bo.has(id)) { if (!conLai()) return nhac('Bỏ chọn một bài khác trước'); S.bo.delete(id) } else if (conDoi()) S.bo.add(id); else return;
+  ghiChon(); capNhat();
 }
 async function guiVote() {
-  if (dangGui || !S.chon.size) return;
-  const ds = [...S.chon], ten = ds.map(id => S.cfg.papers.find(p => p.id === id)?.name).filter(Boolean);
-  if (!await xacNhan(`Gửi vote cho ${ds.length} tờ?`, `${ten.map(esc).join(', ')}.</p><p>Gửi rồi không đổi được.${conLai() ? ` Bạn vẫn còn ${conLai()} lượt để vote thêm sau.` : ''}`, 'Gửi vote')) return;
-  dangGui = true; moCua('<div class="tai"><img src="hoa-mai.webp" alt="">Đang gửi vote…</div>');
-  const k = await api('vote', {papers: ds}); dangGui = false;
+  if (dangGui || !(S.chon.size + S.bo.size)) return;
+  const ds = [...S.chon], bo = [...S.bo], ten = a => a.map(id => S.cfg.papers.find(p => p.id === id)?.name).filter(Boolean).map(esc).join(', ');
+  const doiDuoc = bo.length ? `Sau lần này bạn còn được đổi ${conDoi()} bài.` : conDoi() ? `Sau khi gửi, bạn được đổi tối đa ${conDoi()} bài.` : 'Gửi rồi không đổi được.';
+  const con = conLai() ? ` Bạn vẫn còn ${conLai()} lượt chưa dùng, dùng hay không tùy bạn.` : '';
+  if (!await xacNhan(bo.length ? 'Gửi thay đổi?' : `Gửi vote cho ${ds.length} tờ?`, `${bo.length ? `<b>Bỏ:</b> ${ten(bo)}</p><p>${ds.length ? `<b>Vote thêm:</b> ${ten(ds)}` : 'Bạn chưa chọn bài thay thế.'}` : ten(ds) + '.'}</p><p>${doiDuoc}${con}`, bo.length ? 'Gửi thay đổi' : 'Gửi vote')) return;
+  dangGui = true; moCua('<div class="tai"><img src="hoa-mai.webp" alt="">Đang gửi…</div>');
+  const k = await api('vote', {papers: ds, remove: bo}); dangGui = false;
   if (k.error === 'login') { ghiPhien(null); S.user = null; S.voted = {}; hoi.close(); ve('login'); return veDau() }
-  if (k.voted) { S.voted = k.voted; for (const id of ds) if (S.voted[id]) S.chon.delete(id) }
-  khoChon().ghi(JSON.stringify([...S.chon])); capNhat();
-  if (k.ok) moCua(`<div class="giua"><img class="dau no" src="hoa-mai.webp" alt=""><h3>Đã ghi nhận ${ds.length} vote</h3><p class="nho">${conLai() ? `Bạn còn ${conLai()} lượt vote.` : 'Bạn đã dùng hết lượt vote. Cảm ơn bạn!'}</p><button class="btn" data-dong>Đóng</button></div>`);
+  if (k.voted) { nhanVote(k); for (const id of ds) if (S.voted[id]) S.chon.delete(id); for (const id of bo) if (!S.voted[id]) S.bo.delete(id) }
+  ghiChon(); capNhat();
+  if (k.ok) moCua(`<div class="giua"><img class="dau no" src="hoa-mai.webp" alt=""><h3>${bo.length ? 'Đã đổi vote' : `Đã ghi nhận ${ds.length} vote`}</h3><p class="nho">${conLai() ? `Bạn còn ${conLai()} lượt, dùng tiếp hay không tùy bạn.` : 'Bạn đã dùng hết lượt vote. Cảm ơn bạn!'}</p><button class="btn" data-dong>Đóng</button></div>`);
   else moCua(`<h3>Chưa gửi được</h3>${loi(k.error)}<p>Các tờ bạn chọn vẫn còn nguyên.</p>`);
 }
 
@@ -310,6 +326,7 @@ function mucCD() {
    <div class="o-nhan">Banner ngang (khoảng 1600 × 600)<div class="kho" id="khob"></div></div>
    <label>Thể lệ, hiện khi bấm dấu ?<textarea class="o" id="c-guide" rows="5" maxlength="3000">${esc(cd.guide)}</textarea></label>
    <div class="o-nhan">Lượt vote mỗi người<div class="tyle"><input class="o" type="number" id="c-percent" min="0.1" max="100" step="any" value="${cd.percent}" aria-label="Tỷ lệ phần trăm" required><span>% của ${QT.config.papers.length} tờ báo = <b id="tinhluot"></b></span></div></div>
+   <div class="o-nhan">Được đổi lại sau khi gửi<div class="tyle"><input class="o" type="number" id="c-percentChange" min="0" max="100" step="any" value="${cd.percentChange}" aria-label="Tỷ lệ được đổi" required><span>% số lượt vote = <b id="tinhdoi"></b></span></div></div>
    <label class="bat"><input type="checkbox" id="c-open" ${cd.open ? 'checked' : ''}>Đang mở vote</label><div id="loi"></div><div class="daylen"><button class="btn" id="luu">Lưu cài đặt</button></div></form>`);
   const veB = dang => {
     $('#khob').innerHTML = cd.banner ? `<div>${img(cd.banner, 600)}<span class="nut"><span></span><button type="button" id="bob">Dùng cảnh xuân</button></span></div>` : `<label class="them">${dang ? 'Đang tải…' : '+ Chọn banner'}<input type="file" id="c-anh" accept="image/*"></label>`;
@@ -317,8 +334,8 @@ function mucCD() {
     if ($('#c-anh')) $('#c-anh').onchange = async e => { const f = e.target.files[0]; if (!f) return; veB(true); const id = await taiAnh(f, 'banner', 2000); if (id) { cd.banner = id; banSua = true } if ($('#khob')) veB() };
   };
   veB();
-  const luot = () => $('#tinhluot').textContent = Math.max(1, Math.round(QT.config.papers.length * (Number(cd.percent) || 0) / 100)) + ' lượt'; luot();
-  $('#fcd').oninput = e => { const k = e.target.id.slice(2); if (k in cd) { cd[k] = k === 'open' ? e.target.checked : k === 'percent' ? Number(e.target.value) : e.target.value; banSua = true; luot() } };
+  const luot = () => { const q = Math.max(1, Math.round(QT.config.papers.length * (Number(cd.percent) || 0) / 100)); $('#tinhluot').textContent = q + ' lượt'; $('#tinhdoi').textContent = Math.floor(q * (Number(cd.percentChange) || 0) / 100) + ' bài' }; luot();
+  $('#fcd').oninput = e => { const k = e.target.id.slice(2); if (k in cd) { cd[k] = k === 'open' ? e.target.checked : k.startsWith('percent') ? Number(e.target.value) : e.target.value; banSua = true; luot() } };
   $('#fcd').onsubmit = e => { e.preventDefault(); luu('saveSettings', {settings: cd}, () => { cd = null; apDung(); veQT() }) };
 }
 const boSua = () => { banSua = false; sua = dsHM = cd = null };
@@ -351,11 +368,12 @@ document.addEventListener('click', async ev => {
   else if ('them' in d) { const p = t.previousElementSibling; t.textContent = p.classList.toggle('gon') ? 'Xem thêm' : 'Thu gọn' }
   else if ('xem' in d) cuaBao(S.cfg.papers.find(p => p.id === d.xem));
   else if ('vote' in d) chonVote(d.vote);
+  else if ('bo' in d) boVote(d.bo);
+  else if ('thoi' in d) { S.bo.clear(); S.chon.clear(); ghiChon(); capNhat() }
   else if ('gui' in d) guiVote();
   else if ('dn' in d && !THU) dangNhapGoogle();
   else if ('dn' in d) moCua(`<h3>Chọn tài khoản</h3><p class="nho">Mô phỏng cho bản xem thử. Bản chính thức hiện các tài khoản Google đang có trên máy của người vote.</p>${['Nguyễn Văn Mẫu', 'Trần Thị Mẫu'].map((n, i) => `<button type="button" class="tk" data-vaothu="mau${i + 1}@gmail.com"><i>${n[0]}</i><span><b>${n}</b>mau${i + 1}@gmail.com</span></button>`).join('')}`);
-  else if ('vaothu' in d) { hoi.close(); S.session = d.vaothu; const k = await api('boot'); S.user = k.user; S.voted = k.voted; docChon(); ve() }
-  else if ('doi' in d) doiTaiKhoan();
+  else if ('vaothu' in d) { hoi.close(); S.session = d.vaothu; const k = await api('boot'); S.user = k.user; nhanVote(k); docChon(); ve() }
   else if ('muc' in d) { if (d.muc !== muc || sua) { if (!await roiDi()) return; boSua(); muc = d.muc; veQT() } }
   else if ('sua' in d) { sua = d.sua ? chepSau(QT.papers.find(p => p.id === d.sua)) : {id: '', name: '', unit: '', topic: '', content: '', photos: [], show: true}; suaBao(); veDau() }
   else if ('huy' in d) { if (await roiDi()) { boSua(); mucBao(); veDau() } }
@@ -378,7 +396,7 @@ function apDung() { $('#ten').textContent = document.title = S.cfg.title; banner
 (async () => {
   const k = await api('boot');
   if (!k.ok) { apDung.call; main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); return banner('') }
-  S.cfg = k.config; S.user = k.user || null; S.voted = k.voted || {};
+  S.cfg = k.config; S.user = k.user || null; nhanVote(k);
   if (!k.user && S.session) ghiPhien(null);
   docChon(); apDung(); ve();
 })();

@@ -5,11 +5,13 @@
  */
 
 const TAB = { cfg: 'Cấu hình', bao: 'Báo tường', hm: 'Tiêu chí', phieu: 'Lượt vote', kq: 'Kết quả' };
-const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Gmail', 'Họ tên'];
+const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Gmail', 'Họ tên', 'Trạng thái', 'Lúc đổi'];
+const DA_DOI = 'Đã đổi'; // vote bị người vote rút lại để chuyển sang tờ khác, không tính vào kết quả
 const COT_BAO = ['Mã', 'Tên tờ báo', 'Đơn vị thực hiện', 'Hiển thị', 'Chủ đề', 'Nội dung', 'Ảnh'];
 const COT_HM = ['Mã', 'Tiêu chí', 'Diễn giải', 'Hiển thị'];
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập: chỉ cần đăng nhập một lần cho cả hội trại
-const TY_LE = 60; // mặc định: mỗi người được vote 60% tổng số tờ báo
+const TY_LE = 55; // mặc định: mỗi người được vote 55% tổng số tờ báo
+const TY_LE_DOI = 50; // mặc định: được đổi lại tối đa 50% số lượt vote
 
 /* ---------- Cài đặt & menu ---------- */
 
@@ -36,12 +38,13 @@ function caiDat() {
     ['Mã quản trị', 'DMX-' + Utilities.getUuid().slice(0, 6), 'Dùng để vào trang quản trị trên web. Ai có mã này đều sửa được nội dung'],
     ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'],
     ['Tỷ lệ vote (%)', TY_LE, 'Số lượt vote mỗi người = tỷ lệ này × số tờ báo đang hiển thị, làm tròn, ít nhất 1'],
+    ['Tỷ lệ được đổi (%)', TY_LE_DOI, 'Số bài mỗi người được đổi sau khi gửi = tỷ lệ này × số lượt vote, làm tròn xuống. Ghi 0 để không cho đổi'],
   ]);
   const shCfg = ss.getSheetByName(TAB.cfg);
   if (cfgMoi) shCfg.getRange('B5').insertCheckboxes().setValue(true);
   else { // bản cài cũ: bổ sung các mục còn thiếu, giữ nguyên mục đã có
     const co = shCfg.getRange(1, 1, shCfg.getLastRow(), 1).getValues().map(d => d[0]);
-    [['Mở vote', true, 'Đổi TRUE thành FALSE để khóa'], ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'], ['Tỷ lệ vote (%)', TY_LE, 'Số lượt vote mỗi người = tỷ lệ này × số tờ báo đang hiển thị, làm tròn, ít nhất 1']]
+    [['Mở vote', true, 'Đổi TRUE thành FALSE để khóa'], ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'], ['Tỷ lệ vote (%)', TY_LE, 'Số lượt vote mỗi người = tỷ lệ này × số tờ báo đang hiển thị, làm tròn, ít nhất 1'], ['Tỷ lệ được đổi (%)', TY_LE_DOI, 'Số bài mỗi người được đổi sau khi gửi = tỷ lệ này × số lượt vote, làm tròn xuống. Ghi 0 để không cho đổi']]
       .filter(d => co.indexOf(d[0]) < 0).forEach(d => shCfg.getRange(shCfg.getLastRow() + 1, 1, 1, 3).setValues([d]));
   }
   thuMucAnh_();
@@ -113,7 +116,7 @@ function doPost(e) {
 function boot_(q) {
   const kq = { ok: true, config: congKhai_(cauHinh_()) };
   const u = docPhien_(q.session);
-  if (u) { kq.user = { email: u.e, name: u.n }; kq.voted = daVote_(u.s); }
+  if (u) { kq.user = { email: u.e, name: u.n }; Object.assign(kq, daVote_(u.s)); }
   return kq;
 }
 
@@ -124,7 +127,7 @@ function login_(q) {
   const email = String(t.email).toLowerCase();
   if (cfg.duoi.length && cfg.duoi.indexOf(email.split('@')[1]) < 0) return { ok: false, error: 'domain', allowed: cfg.duoi };
   const u = { s: String(t.sub), e: email, n: String(t.name || email), x: Date.now() + GIO_PHIEN * 3600e3 };
-  return { ok: true, session: taoPhien_(u), user: { email: u.e, name: u.n }, voted: daVote_(u.s) };
+  return Object.assign({ ok: true, session: taoPhien_(u), user: { email: u.e, name: u.n } }, daVote_(u.s));
 }
 
 function vote_(q) {
@@ -132,24 +135,30 @@ function vote_(q) {
   if (!u) return { ok: false, error: 'login' };
   const cfg = cauHinh_();
   if (!cfg.open) return { ok: false, error: 'closed' };
-  const chon = (q.papers || []).map(String).filter((id, i, a) => a.indexOf(id) === i);
+  const mot = a => (a || []).map(String).filter((id, i, t) => t.indexOf(id) === i);
+  const chon = mot(q.papers), bo = mot(q.remove).filter(id => chon.indexOf(id) < 0);
   const bao = chon.map(id => cfg.papers.filter(p => p.id === id)[0]);
-  if (!bao.length || bao.some(p => !p)) return { ok: false, error: 'paper' };
+  if (!(bao.length + bo.length) || bao.some(p => !p)) return { ok: false, error: 'paper' };
 
   const luc = new Date();
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
   try {
     // Kiểm tra trong lúc khóa để gửi từ hai máy cùng lúc cũng không vượt số lượt.
-    // Tờ đã vote rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
-    const sh = tab_(TAB.phieu), cuoi = sh.getLastRow();
-    const cu = cuoi > 1 ? sh.getRange(2, 1, cuoi - 1, 1).getValues().map(r => String(r[0])).filter(k => k.split('|')[1] === u.s) : [];
-    const moi = bao.filter(p => cu.indexOf(p.id + '|' + u.s) < 0);
-    if (cu.length + moi.length > cfg.quota) return { ok: false, error: 'quota', voted: daVote_(u.s) };
-    if (moi.length) {
-      sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n)]));
-      SpreadsheetApp.flush();
-    }
+    // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
+    const sh = tab_(TAB.phieu), cuoi = sh.getLastRow(), cua = {};
+    let daDoi = 0;
+    bang_(TAB.phieu, COT_PHIEU.length).forEach((r, i) => {
+      const k = String(r[0]).split('|');
+      if (k[1] !== u.s) return;
+      if (r[6] === DA_DOI) daDoi++; else cua[k[0]] = i + 2;
+    });
+    const moi = bao.filter(p => !cua[p.id]), rut = bo.filter(id => cua[id]);
+    if (daDoi + rut.length > cfg.maxChange && rut.length) return Object.assign({ ok: false, error: 'change' }, daVote_(u.s));
+    if (moi.length && Object.keys(cua).length - rut.length + moi.length > cfg.quota) return Object.assign({ ok: false, error: 'quota' }, daVote_(u.s));
+    rut.forEach(id => sh.getRange(cua[id], 7, 1, 2).setValues([[DA_DOI, luc]]));
+    if (moi.length) sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n), '', '']));
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
@@ -159,7 +168,7 @@ function vote_(q) {
     cache.put('kq', '1', 60);
     try { capNhatKetQua(); } catch (err) { console.error(err); } // vote đã lưu, lỗi bảng tổng hợp không ảnh hưởng
   }
-  return { ok: true, voted: daVote_(u.s) };
+  return Object.assign({ ok: true }, daVote_(u.s));
 }
 
 function results_(q) {
@@ -188,7 +197,7 @@ function duLieuQT_() {
   CacheService.getScriptCache().remove('cfg');
   const cfg = cauHinh_();
   return { ok: true, config: congKhai_(cfg), papers: cfg.allPapers, criteria: cfg.allCriteria,
-           settings: { title: cfg.title, banner: cfg.banner, guide: cfg.guide, open: cfg.open, percent: cfg.percent },
+           settings: { title: cfg.title, banner: cfg.banner, guide: cfg.guide, open: cfg.open, percent: cfg.percent, percentChange: cfg.percentChange },
            votes: Math.max(0, tab_(TAB.phieu).getLastRow() - 1) };
 }
 
@@ -283,7 +292,7 @@ function luuHangMuc_(q) {
 
 function luuCaiDat_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
-  const s = q.settings || {}, moi = { 'Tên hội trại': chu_(cat_(s.title, 80)), 'Ảnh banner': cat_(s.banner, 500), 'Mở vote': !!s.open, 'Tỷ lệ vote (%)': Math.min(100, Math.max(0.1, Number(s.percent) || TY_LE)), 'Thể lệ': chu_(cat_(s.guide, 3000)) };
+  const s = q.settings || {}, moi = { 'Tên hội trại': chu_(cat_(s.title, 80)), 'Ảnh banner': cat_(s.banner, 500), 'Mở vote': !!s.open, 'Tỷ lệ vote (%)': Math.min(100, Math.max(0.1, Number(s.percent) || TY_LE)), 'Tỷ lệ được đổi (%)': Math.min(100, Math.max(0, isNaN(parseFloat(s.percentChange)) ? TY_LE_DOI : Number(s.percentChange))), 'Thể lệ': chu_(cat_(s.guide, 3000)) };
   return coKhoa_(() => {
     const sh = tab_(TAB.cfg), ten = bang_(TAB.cfg, 1).map(r => String(r[0]).trim());
     Object.keys(moi).forEach(k => {
@@ -329,7 +338,8 @@ function cauHinh_() {
     banner: String(m['Ảnh banner'] || '').trim(),
     clientId: String(m['Google Client ID'] || '').trim(),
     open: m['Mở vote'] === true || String(m['Mở vote']).toUpperCase() === 'TRUE',
-    percent: Number(String(m['Tỷ lệ vote (%)']).replace(',', '.')) > 0 ? Number(String(m['Tỷ lệ vote (%)']).replace(',', '.')) : TY_LE,
+    percent: soVN_(m['Tỷ lệ vote (%)']) > 0 ? soVN_(m['Tỷ lệ vote (%)']) : TY_LE,
+    percentChange: soVN_(m['Tỷ lệ được đổi (%)']) >= 0 ? soVN_(m['Tỷ lệ được đổi (%)']) : TY_LE_DOI,
     duoi: String(m['Đuôi email cho phép'] || '').toLowerCase().split(/[\s,;]+/).map(s => s.replace(/^@/, '')).filter(String),
     pin: String(m['Mã quản trị'] || '').trim(),
     allPapers: bang_(TAB.bao, COT_BAO.length).filter(r => r[0] !== '').map(r => ({
@@ -341,31 +351,38 @@ function cauHinh_() {
   cfg.papers = cfg.allPapers.filter(p => p.show);
   cfg.criteria = cfg.allCriteria.filter(c => c.show);
   cfg.quota = Math.max(1, Math.round(cfg.papers.length * cfg.percent / 100));
+  cfg.maxChange = Math.floor(cfg.quota * cfg.percentChange / 100);
   try { cache.put('cfg', JSON.stringify(cfg), 20); } catch (e) { /* nội dung quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
   return cfg;
 }
 
+/** Đọc số viết kiểu 6,5 hoặc 6.5; ô trống trả về NaN. */
+function soVN_(v) { return v === '' || v === undefined || v === null ? NaN : Number(String(v).replace(',', '.')); }
+
 function congKhai_(c) {
-  return { title: c.title, guide: c.guide, banner: c.banner, clientId: c.clientId, open: c.open, quota: c.quota, papers: c.papers, criteria: c.criteria };
+  return { title: c.title, guide: c.guide, banner: c.banner, clientId: c.clientId, open: c.open, quota: c.quota, maxChange: c.maxChange, papers: c.papers, criteria: c.criteria };
 }
 
 /* ---------- Lượt vote & kết quả ---------- */
 
+/** Các tờ đang được người này vote, và số bài đã đổi. */
 function daVote_(sub) {
   const kq = {};
+  let doi = 0;
   bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
     const k = String(r[0]).split('|');
-    if (k[1] === sub) kq[k[0]] = r[1] ? new Date(r[1]).getTime() : 1;
+    if (k[1] !== sub) return;
+    if (r[6] === DA_DOI) doi++; else kq[k[0]] = r[1] ? new Date(r[1]).getTime() : 1;
   });
-  return kq;
+  return { voted: kq, changed: doi };
 }
 
 /** Xếp hạng theo tổng số vote; bằng vote thì đồng hạng. */
 function tongHop_(cfg) {
   const dem = {}, nguoi = {};
   let tong = 0;
-  bang_(TAB.phieu, 3).forEach(r => {
-    if (!r[0]) return;
+  bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
+    if (!r[0] || r[6] === DA_DOI) return;
     const id = String(r[2]).trim();
     tong++; dem[id] = (dem[id] || 0) + 1; nguoi[String(r[0]).split('|')[1]] = 1;
   });
