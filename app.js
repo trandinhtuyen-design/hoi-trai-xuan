@@ -178,7 +178,7 @@ function ganDN() {
 }
 
 // Hàng nằm ngoài khung báo, sát góc phải: đăng nhập, hoặc số lượt vote còn lại
-const hangNgoai = e => `<div class="ngoai ${S.user || !S.cfg.open ? 'da' : TRONG_APP ? 'app' : ''}">${S.user || !S.cfg.open ? '' : nutHD}<div class="nd1">${oTren(e)}</div></div>`;
+const hangNgoai = e => `<div class="ngoai ${S.user || !S.cfg.open ? 'da' : TRONG_APP ? 'app' : ''}"><div class="nd1">${oTren(e)}</div>${S.user || !S.cfg.open ? '' : nutHD}</div>`;
 
 function ve(e) {
   main.className = '';
