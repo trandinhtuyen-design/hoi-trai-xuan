@@ -168,12 +168,15 @@ function ganDN() {
   $('#chep')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); $('#daChep').textContent = 'Đã sao chép. Dán vào Chrome hoặc Safari.' } catch { $('#daChep').textContent = location.href } });
 }
 
+// Hàng nằm ngoài khung báo, sát góc phải: đăng nhập, hoặc số lượt vote còn lại
+const hangNgoai = e => `<div class="ngoai ${S.user ? 'da' : ''} ${TRONG_APP && !S.user ? 'app' : ''}">${nutHD}<div class="nd1">${oTren(e)}</div></div>`;
+
 function ve(e) {
   main.className = '';
   if (location.hash === '#quan-tri') { capNhat(); return veQT() }
   const ma = maBao(); S.bao = S.cfg.papers.find(p => p.id.toUpperCase() === ma) || null; baoDangXem = S.bao;
-  if (ma && S.bao) main.innerHTML = ghiThu() + `<section class="to">${oTren(e)}${tongQuan(S.bao, nutHD)}<div class="giua">${khungVote(S.bao)}<p><button class="link" data-mo="">Xem tất cả ${S.cfg.papers.length} tờ báo</button></p></div></section>`;
-  else { main.className = 'vua'; main.innerHTML = ghiThu() + `<section class="to" aria-label="Danh sách báo tường"><div class="dong tren"><div>${oTren(e)}</div>${nutHD}</div>
+  if (ma && S.bao) main.innerHTML = ghiThu() + hangNgoai(e) + `<section class="to">${tongQuan(S.bao)}<div class="giua">${khungVote(S.bao)}<p><button class="link" data-mo="">Xem tất cả ${S.cfg.papers.length} tờ báo</button></p></div></section>`;
+  else { main.className = 'vua'; main.innerHTML = ghiThu() + hangNgoai(e) + `<section class="to" aria-label="Danh sách báo tường">
     <ul class="luoi">${S.cfg.papers.map(p => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 400) : '<img class="tr" src="hoa-mai.webp" alt="">'}</span><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b></button>${khungVote(p)}</li>`).join('')}</ul></section>` }
   ganDN(); capNhat();
 }
