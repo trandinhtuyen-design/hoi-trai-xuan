@@ -404,7 +404,10 @@ document.addEventListener('click', async ev => {
 });
 addEventListener('hashchange', () => { if (S.cfg) { clearInterval(hen); if (hoi.open) hoi.close(); ve(); veDau() } });
 
-function apDung() { $('#ten').textContent = document.title = S.cfg.title; banner(S.cfg.banner || CH.BANNER || '') }
+/** Tiêu đề luôn nằm trên một dòng: tên dài thì tự thu nhỏ chữ cho vừa bề ngang. */
+function vuaDong() { const t = $('#ten'); t.style.fontSize = ''; const r = t.scrollWidth / t.clientWidth; if (r > 1) t.style.fontSize = Math.floor(parseFloat(getComputedStyle(t).fontSize) / r * 10) / 10 + 'px' }
+addEventListener('resize', vuaDong); document.fonts?.ready.then(vuaDong);
+function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || CH.BANNER || '') }
 (async () => {
   const k = await api('boot');
   if (!k.ok) { apDung.call; main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); return banner('') }

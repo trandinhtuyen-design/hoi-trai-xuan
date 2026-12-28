@@ -7,7 +7,7 @@ window.MAU = (() => {
   Object.assign(papers[1], {unit: 'Đơn vị mẫu', topic: 'Tết quê (nội dung mẫu)', photos: ['mau-bao-tuong-2.webp'], content: 'Bức tranh chợ Tết ngày xưa ghép từ vải vụn, kèm sáu bài viết về món ăn ngày Tết của ba miền.'});
   const criteria = [['Nội dung', 'Bài viết đúng chủ đề, có thông điệp, câu chữ chỉn chu.'], ['Trình bày', 'Bố cục rõ ràng, màu sắc hài hòa, dễ đọc.'], ['Sáng tạo', 'Ý tưởng mới lạ, chất liệu và cách thể hiện độc đáo.']]
     .map(([name, d], i) => ({id: 'TC' + (i + 1), name, desc: d + ' (Mẫu)', show: true}));
-  const D = {settings: {title: 'Hội Trại Xuân', banner: '', guide: '', open: true, percent: 55}, papers, criteria};
+  const D = {settings: {title: 'Hội Trại Xuân 2027', banner: '', guide: '', open: true, percent: 55}, papers, criteria};
   let phieu = Array.from({length: 40 * 22}, (_, i) => ({v: Math.floor(i / 22), k: i % 22})).filter(({v, k}) => (v * 13 + k * k * 5 + k * 3) % 41 < 34 - k * 1.1).map(({v, k}) => ({u: 'mau' + v, p: papers[k * 7 % 22].id}));
   const cfg = () => { const {percent, ...k} = D.settings, ps = D.papers.filter(p => p.show), quota = Math.max(1, Math.round(ps.length * percent / 100)); return {...k, clientId: '', quota, papers: ps, criteria: D.criteria.filter(c => c.show)} };
   const qt = () => structuredClone({ok: true, config: cfg(), papers: D.papers, criteria: D.criteria, settings: D.settings, votes: phieu.length});
