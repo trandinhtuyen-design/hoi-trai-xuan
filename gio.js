@@ -33,7 +33,7 @@ window.canhXuan = canh => {
   float gust(float t){return sin(t*.9)+.5*sin(t*1.7+1.3)+.3*sin(t*2.9);}
   float hs(float n){return fract(sin(n*91.17+3.1)*43758.5);}
   float nz(float x,float N){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hs(mod(i,N)),hs(mod(i+1.,N)),f);} // nhiễu khép vòng quanh mặt trời
-  float tieude(){return 1.-smoothstep(0.,1.,length((q-vec2(R.x*.5,R.y*(R.x<R.y*2.?.53:.36)))/vec2(min(450.,R.x*.65),R.y*(R.x<R.y*2.?.24:.30))));}
+  float tieude(){return 1.-smoothstep(0.,1.,length((q-vec2(R.x*.5,R.y*(R.x<R.y*2.?.53:.23)))/vec2(min(450.,R.x*.65),R.y*(R.x<R.y*2.?.24:.31))));}
   void main(){
     float L=max(R.x*.62,R.y*1.25); vec2 v=q-S; float d=length(v)/L;
     if(K<.5){ vec4 c=texture(T,uv)*A;                      // ảnh, được nắng chiếu theo từng đợt
@@ -102,7 +102,7 @@ window.canhXuan = canh => {
   function khung(gio) {
     const t = (gio - t0) / 1000 + 4, hep = W < 640;
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const bw = hep ? W * .40 : Math.min(W * .275, H * .92), S = [W * (hep ? .345 : .352), H * (hep ? .10 : .085)];
+    const bw = hep ? W * .40 : Math.min(W * .31, H * .92), S = [W * (hep ? .345 : .352), H * (hep ? .10 : .085)];
     gl.uniform2f(u.R, W, H); gl.uniform2f(u.S, ...S); gl.uniform1f(u.t, t);
     const s = W / 1584, oy = H - 672 * s; // luôn hiện trọn chiều ngang, thiếu chiều cao thì kéo dài trời
     const uvn = [0, -oy / (672 * s), 1, H / (672 * s)]; gl.disable(gl.BLEND); ve(null, 0, 0, W, H, {k: 4, uv: uvn}); gl.enable(gl.BLEND);
