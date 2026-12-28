@@ -405,8 +405,14 @@ document.addEventListener('click', async ev => {
 addEventListener('hashchange', () => { if (S.cfg) { clearInterval(hen); if (hoi.open) hoi.close(); ve(); veDau() } });
 
 /** Tiêu đề luôn nằm trên một dòng: tên dài thì tự thu nhỏ chữ cho vừa bề ngang. */
-function vuaDong() { const t = $('#ten'); t.style.fontSize = ''; const r = t.scrollWidth / t.clientWidth; if (r > 1) t.style.fontSize = Math.floor(parseFloat(getComputedStyle(t).fontSize) / r * 10) / 10 + 'px' }
-addEventListener('resize', vuaDong); document.fonts?.ready.then(vuaDong);
+function vuaDong() {
+  const t = $('#ten'), v = document.createRange(); t.style.fontSize = ''; v.selectNodeContents(t);
+  for (let i = 0, co = parseFloat(getComputedStyle(t).fontSize); i < 5; i++) { // đo lại sau mỗi lần thu, vì máy bật chữ lớn tự phóng cỡ chữ
+    const r = v.getBoundingClientRect().width / t.clientWidth; if (r <= 1) break;
+    co = co / r * .985; t.style.fontSize = co + 'px';
+  }
+}
+addEventListener('resize', vuaDong); addEventListener('load', vuaDong); document.fonts?.ready.then(vuaDong);
 function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || CH.BANNER || '') }
 (async () => {
   const k = await api('boot');
