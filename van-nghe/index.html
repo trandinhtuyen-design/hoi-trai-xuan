@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Văn Nghệ Hội Trại Xuân 2027</title>
-<meta name="claude:search" content="Trang chấm điểm văn nghệ Hội Trại Xuân DMX. Người xem quét mã QR, đăng nhập Google, chọn từng tiết mục rồi chạm điểm từ 5 đến 10; điểm ghi nhận ngay và không sửa được. Trang quản trị nhập tên, ảnh nhóm, xem xếp hạng, in mã QR. Banner cảnh xuân có sân khấu, đèn nhấp nháy. Performance scoring, talent show rating, QR poll, leaderboard.">
+<meta name="claude:search" content="Trang chấm điểm văn nghệ Hội Trại Xuân DMX. Người xem quét mã QR, đăng nhập Google, chọn từng tiết mục chọn điểm từ 5 đến 10 và bấm Xác Nhận; xác nhận rồi không sửa được. Trang quản trị nhập tên, ảnh nhóm, xem xếp hạng, in mã QR. Banner đêm hội trại có sân khấu ca múa nhạc, lửa trại, dây đèn. Performance scoring, talent show rating, QR poll, leaderboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0B5FC4">
 <link rel="icon" href="logo-dmx.png">
@@ -33,32 +33,32 @@ button{cursor:pointer}
 <body>
 
 <style>
-.canh{position:relative;height:clamp(340px,42.4vw,640px);background:#1C66BE;overflow:hidden;text-align:center}
+.canh{position:relative;height:47vw;background:#0a1740;overflow:hidden;text-align:center}
 .canh .nen,.canh .gio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .canh .nen{object-fit:cover;object-position:50% 100%}
 .canh .chu{position:relative;padding:clamp(14px,1.8vw,28px) 16px 0;pointer-events:none}
-.canh picture::after{content:"";position:absolute;left:50%;top:-8%;width:min(900px,130%);height:62%;transform:translateX(-50%);background:radial-gradient(closest-side,#0B4FA8b3,#0B4FA866 55%,#0B4FA800)}
+.canh picture::after{content:"";position:absolute;left:50%;top:-8%;width:min(900px,130%);height:62%;transform:translateX(-50%);background:radial-gradient(closest-side,#050d2c99,#050d2c55 55%,#050d2c00)}
 .logo{height:clamp(46px,5.4vw,80px);display:block;margin:0 auto}
 .canh .logo{filter:drop-shadow(0 2px 4px #02235499)}
-.canh h1{white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:clamp(28px,4.1vw,66px);margin-top:clamp(8px,1.1vw,16px);text-transform:uppercase;background:var(--vang);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #B87400) drop-shadow(0 2px 0 #8A4B00) drop-shadow(0 5px 10px #021c4acc);padding-block:.08em}
+.canh h1{white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:clamp(28px,4.1vw,66px);margin-top:clamp(8px,1.1vw,16px);text-transform:uppercase;background:var(--vang);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #B87400) drop-shadow(0 2px 0 #7A4200) drop-shadow(0 4px 9px #000a);padding-block:.08em}
 .thanh{background:linear-gradient(#1C78DE,#0B5FC4);padding:12px 16px}
 #anhbanner{display:block;width:100%;height:auto}
 #dau{border-bottom:5px solid;border-image:linear-gradient(90deg,#B87400,#FFE27A 25%,#E9A400 50%,#FFE27A 75%,#B87400) 1}
-@media(max-width:640px){.canh{height:max(244px,77vw);background:#0956ad}.canh .nen{top:auto;bottom:0;height:auto}.canh .logo{height:clamp(34px,10vw,58px)}.canh h1{font-size:min(7.7vw,48px);margin-top:calc(25.5vw - 14px - clamp(34px,10vw,58px))}.canh .chu{padding:12px 8px 0}.canh picture::after{height:75%}}
+@media(max-width:640px){.canh{height:83.1vw}.canh .nen{top:auto;bottom:0;height:auto}.canh .logo{height:clamp(34px,10vw,58px)}.canh h1{font-size:min(7.7vw,48px);margin-top:calc(22.5vw - 14px - clamp(34px,10vw,58px))}.canh .chu{padding:12px 8px 0}.canh picture::after{height:75%}}
 </style>
 
 <header id="dau">
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner văn nghệ hội trại" hidden>
  <div class="canh" id="canh">
-  <picture><img class="nen" src="banner-xuan.webp?v=0cda20cf" alt=""></picture>
+  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=74900d24"><img class="nen" src="dem-rong.webp?v=74900d24" alt=""></picture>
   <div class="chu"><img class="logo" src="logo-dmx.png" alt="DMX"><h1 id="ten">Văn Nghệ Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
 
 <style>
 main{max-width:720px;margin:0 auto;padding:20px 16px 56px}
-main.rong{max-width:1080px}main.vua{max-width:980px}
+main.rong{max-width:1080px}main.vua{max-width:820px}
 .to{background:linear-gradient(#fff,#FFFBF7) padding-box,linear-gradient(160deg,#FFF0A8,#D89A12 30%,#FFE27A 55%,#B87400) border-box;border:3px solid transparent;box-shadow:0 24px 48px -16px #3a0408cc,0 4px 10px #3a040855;border-radius:22px;padding:clamp(20px,4vw,36px);position:relative}
 .to+.to{margin-top:16px}
 .thu{color:#fff;margin:0 0 12px;font-size:14px;text-align:center}
@@ -96,27 +96,29 @@ summary{cursor:pointer;color:var(--troi);font-weight:600;padding:14px 0 10px;lis
 .dau{filter:drop-shadow(0 12px 12px #5a060c59);width:150px;height:150px;margin:0 auto 14px;display:block}
 .dau.no{animation:no .6s cubic-bezier(.2,1.5,.4,1)} @keyframes no{from{transform:scale(.3) rotate(-60deg);opacity:0}}
 #gsi{display:flex;justify-content:center;min-height:46px;margin-top:18px}
-.luoi{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
-.luoi li{flex:0 0 calc((100% - 28px)/3);border-radius:18px;background:linear-gradient(#fff,#F8ECE9);box-shadow:0 0 0 1px #E3CBC6,0 10px 18px -8px #5a060c77;overflow:hidden;transition:transform .15s}
-.luoi li:hover{transform:translateY(-3px)}
+.luoi{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.luoi li{border-radius:18px;background:linear-gradient(#fff,#F8ECE9);box-shadow:0 0 0 1px #E3CBC6,0 10px 18px -8px #5a060c77;overflow:hidden;transition:transform .15s}
+.luoi li:hover{transform:translateY(-2px)}
 .luoi li.roi{background:linear-gradient(#FFF6D2,#FFE08A);box-shadow:0 0 0 2px #D89A12,0 10px 18px -8px #5a060c88}
-.luoi [data-xem]{width:100%;height:100%;padding:0 0 14px;border:0;background:none;text-align:center;display:flex;flex-direction:column;align-items:center}
-.luoi .t{position:relative;width:100%;aspect-ratio:4/3;background:#3a060a;overflow:hidden}
-.luoi .t img{position:relative;display:block;width:100%;height:100%;object-fit:cover}
+.luoi [data-xem]{width:100%;padding:0;border:0;background:none;text-align:left;display:grid;grid-template-columns:44% minmax(0,1fr);align-items:stretch}
+.luoi .nd2{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:12px 16px}
+.luoi .t{position:relative;width:100%;min-height:100%;aspect-ratio:4/3;background:#3a060a;overflow:hidden}
+.luoi .t img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .luoi .t img.mo{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(14px) brightness(.62)}
 .luoi .t img.tron{object-fit:contain}
 .luoi .so1{position:absolute;left:8px;top:8px;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;font:800 20px/1 Phudu;color:#6B0A10;background:linear-gradient(#FFF1A8,#FFD21F 45%,#F0A900);box-shadow:inset 0 1px 0 #fff,0 3px 8px #0007}
-.luoi b{padding:11px 12px 0;font-weight:700;font-size:17px;line-height:1.3;text-wrap:balance}.luoi small{display:block;font-weight:400;font-size:14px;color:var(--mo)}
-.luoi .kq{margin-top:auto;padding-top:11px}
+.luoi b{font-weight:700;font-size:22px;line-height:1.25}.luoi small{display:block;margin-top:3px;font-weight:400;font-size:14px;color:var(--mo)}
 .nutc{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:6px 20px;border-radius:20px;font-weight:700;font-size:15px;white-space:nowrap;background:linear-gradient(#DE2A34,#A80F18);color:#fff;text-shadow:0 1px 1px #0003;box-shadow:var(--noi),0 6px 14px -4px #5a060c80}
 .nutc.xong{background:linear-gradient(#F2FBF4,#CFEBD6);color:#14532B;text-shadow:none;box-shadow:inset 0 0 0 1.5px #5DAA76}.nutc.dong1{background:#EFE3E0;color:#5A3835;text-shadow:none;box-shadow:none}
 .nutc svg{width:16px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:640px){.luoi{gap:12px}.luoi li{flex-basis:calc((100% - 12px)/2)}.luoi li:last-child:nth-child(odd){flex-basis:100%}.luoi li:last-child:nth-child(odd) .t{aspect-ratio:16/9}.luoi b{font-size:16px}main{padding-inline:12px}.to{padding:14px}}
+@media(min-width:641px){.luoi [data-xem]{grid-template-columns:33% minmax(0,1fr)}.luoi .nd2{flex-direction:row;align-items:center;justify-content:space-between;gap:20px;padding:16px 28px}.luoi .kq{flex:none}}
+@media(max-width:640px){.luoi{gap:12px}.luoi .nd2{padding:10px 12px;gap:10px}.luoi b{font-size:17px}main{padding-inline:12px}.to{padding:14px}}
 .cham{margin-top:18px;padding-top:16px;border-top:1px solid var(--ke);text-align:center}.cham h3{padding:0;margin-bottom:4px;font-size:26px}.cham .btn{min-width:150px;padding-inline:22px}
 .diem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 12px}
 .diem button{height:76px;border:0;border-radius:20px;font:800 40px/1 Phudu;color:#6B0A10;background:linear-gradient(#FFF1A8,#FFD21F 45%,#F0A900);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #a8650044,0 8px 16px -6px #5a060c99;transition:transform .12s}
 .diem button:hover{background:linear-gradient(#FFF6C9,#FFDC4A 45%,#F5B51A)}.diem button:active{transform:translateY(3px)}
-.diem button:disabled{opacity:.4;cursor:default}.diem button.dang{opacity:1;color:#fff;background:linear-gradient(#DE2A34,#A80F18)}
+.diem button[aria-pressed=true]{color:#fff;background:linear-gradient(#DE2A34,#A80F18);box-shadow:0 0 0 3px #fff,0 0 0 6px #D89A12,0 8px 16px -4px #5a060c99}.diem button:disabled{cursor:default}.diem button:disabled:not([aria-pressed=true]){opacity:.4}
+.cham .xn{width:100%;min-height:54px;margin:6px 0 10px;font-size:19px}
 .nhanl{margin:0;text-wrap:balance;font-size:15px;color:var(--mo)}
 .huy{position:relative;width:150px;height:150px;margin:6px auto 4px;display:grid;place-items:center;font:800 46px/1 Phudu;color:#fff;background:radial-gradient(circle at 50% 51%,#A80F18 0 27%,#7d0a11 30%,#0000 32%),url(hoa-mai.webp) center/contain no-repeat;filter:drop-shadow(0 10px 10px #5a060c59)}
 .huy.no{animation:no .6s cubic-bezier(.2,1.5,.4,1)}
@@ -176,10 +178,10 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
  .the{display:flex;flex-direction:column;justify-content:space-between;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 
-<script src="config.js?v=0cda20cf"></script>
-<script src="qrcode.js?v=0cda20cf"></script>
-<script src="mau.js?v=0cda20cf"></script>
-<script src="gio.js?v=0cda20cf"></script>
-<script src="app.js?v=0cda20cf"></script>
+<script src="config.js?v=74900d24"></script>
+<script src="qrcode.js?v=74900d24"></script>
+<script src="mau.js?v=74900d24"></script>
+<script src="gio.js?v=74900d24"></script>
+<script src="app.js?v=74900d24"></script>
 </body>
 </html>

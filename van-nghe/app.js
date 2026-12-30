@@ -34,7 +34,7 @@ async function api(action, data = {}) {
 const S = {session: THU ? null : phien.doc(), user: null, diem: {}, cfg: null};
 const DIEM = [5, 6, 7, 8, 9, 10];
 const LOI = {
-  net: 'Mạng yếu, chưa ghi nhận được. Hãy chọn lại điểm.', busy: 'Đang đông người chấm. Chờ vài giây rồi chọn lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
+  net: 'Mạng yếu, chưa ghi nhận được. Bấm Xác Nhận lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
   login: 'Hãy đăng nhập lại.', popup: 'Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại.', domain: 'Email này không được phép chấm điểm. Hãy chọn tài khoản khác.', closed: 'Cổng chấm điểm đã đóng. Cảm ơn bạn đã tham gia!', item: 'Không tìm thấy tiết mục này. Hãy tải lại trang.',
   pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên tiết mục.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
@@ -51,8 +51,8 @@ const xacNhan = (tieuDe, chu, nut, huy = 'Xem lại') => new Promise(ok => {
   let kq = false; $('#dongy').onclick = () => { kq = true; hoi.close() }; hoi.addEventListener('close', () => ok(kq), {once: true});
 });
 let henNhac; const nhac = t => { const n = $('#nhac'); n.textContent = t; n.hidden = false; clearTimeout(henNhac); henNhac = setTimeout(() => n.hidden = true, 2500) };
-const huongDan = () => moCua(`<h3>Cách chấm điểm</h3><ol><li>Bấm <b>Đăng Nhập Để Chấm Điểm</b> và chọn tài khoản Google trên máy. Chỉ cần một lần.</li><li>Chọn tiết mục, rồi chạm vào số điểm từ <b>5 đến 10</b>.</li></ol>
-  <p><b>Chạm vào số điểm là ghi nhận ngay, không chấm lại và không sửa được.</b></p><p>Mỗi Gmail chấm được cả ${S.cfg.items.length} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
+const huongDan = () => moCua(`<h3>Cách chấm điểm</h3><ol><li>Bấm <b>Đăng Nhập Để Chấm Điểm</b> và chọn tài khoản Google trên máy. Chỉ cần một lần.</li><li>Chọn tiết mục, chọn số điểm từ <b>5 đến 10</b>, rồi bấm <b>Xác Nhận</b>.</li></ol>
+  <p><b>Bấm Xác Nhận rồi thì không chấm lại và không sửa được.</b></p><p>Mỗi Gmail chấm được cả ${S.cfg.items.length} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
 
 /* ---------- Ảnh ---------- */
 const laLink = u => /^(https?|blob|data):|\.(webp|png|jpe?g)$/i.test(u);
@@ -154,32 +154,38 @@ const hangNgoai = e => `<div class="ngoai ${S.user || !S.cfg.open ? 'da' : TRONG
 function ve(e) {
   main.className = 'vua';
   if (location.hash === '#quan-tri') return veQT();
-  main.innerHTML = ghiThu() + hangNgoai(e) + `<section class="to" aria-label="Danh sách tiết mục"><ul class="luoi">${S.cfg.items.map((p, i) => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 800) : '<img src="bia-mau.webp" alt="">'}<i class="so1" style="font-style:normal">${i + 1}</i></span><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b><span class="kq"></span></button></li>`).join('')}</ul></section>`;
+  main.innerHTML = ghiThu() + hangNgoai(e) + `<section class="to" aria-label="Danh sách tiết mục"><ul class="luoi">${S.cfg.items.map((p, i) => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 800) : '<img src="bia-mau.webp" alt="">'}<i class="so1" style="font-style:normal">${i + 1}</i></span><span class="nd2"><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b><span class="kq"></span></span></button></li>`).join('')}</ul></section>`;
   if ($('#gsi') && !THU) chuanBiDN();
   capNhat();
 }
 document.addEventListener('click', async e => { if (e.target.id !== 'chep') return; const o = e.target.closest('div').querySelector('#daChep'); try { await navigator.clipboard.writeText(location.href); o.textContent = 'Đã sao chép. Dán vào Chrome hoặc Safari.' } catch { o.textContent = location.href } });
 
-/* ---------- Chấm điểm: chạm số nào là ghi nhận ngay số đó ---------- */
-let dangGui = false, dangXem = null, mocMo = 0;
+/* ---------- Chấm điểm: chọn số, đổi thoải mái, bấm Xác Nhận mới ghi ---------- */
+let dangGui = false, dangXem = null, chon = 0;
+const nhanChon = () => chon ? `Bạn chọn <b>${chon} điểm</b>. Xác nhận rồi thì không sửa được.` : 'Chọn số điểm rồi bấm Xác Nhận.';
+function chonDiem(d) { // mới chọn, chưa gửi đi
+  if (dangGui) return; chon = d;
+  for (const n of $$('.diem button')) n.setAttribute('aria-pressed', Number(n.dataset.diem) === d);
+  $('[data-xn]').disabled = false; $('#nhanl').innerHTML = nhanChon(); $('#cham .loi')?.remove();
+}
 const huy = (d, no) => `<div class="huy ${no ? 'no' : ''}">${d}</div>`;
 function oCham(b, e) {
   const d = S.diem[b.id];
   if (d) return `${huy(d)}<h3>Bạn đã chấm ${d} điểm</h3><p class="nhanl">Điểm đã ghi nhận, không sửa được.</p>`;
   if (!S.cfg.open) return '<h3>Cổng chấm điểm đã đóng</h3>';
   if (!S.user) return TRONG_APP ? moNgoai() : `<p class="nhanl" style="margin-bottom:14px">Đăng nhập một lần, chấm được cả ${S.cfg.items.length} tiết mục.</p>${nutDN()}`;
-  return `<h3>Bạn chấm mấy điểm?</h3><div class="diem">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm">${n}</button>`).join('')}</div>${e ? loi(e) : '<p class="nhanl">Chạm là ghi nhận ngay, không sửa lại được.</p>'}`;
+  return `<h3>Bạn chấm mấy điểm?</h3><div class="diem">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm" aria-pressed="${n === chon}">${n}</button>`).join('')}</div><button type="button" class="btn xn" data-xn ${chon ? '' : 'disabled'}>Xác Nhận</button><p class="nhanl" id="nhanl">${nhanChon()}</p>${e ? loi(e) : ''}`;
 }
 function cuaTM(b, thu) {
-  dangXem = b; mocMo = performance.now();
+  if (!dangGui) chon = 0; dangXem = b;
   moCua(`<div style="padding-top:38px">${thongTin(b)}</div>${thu ? '' : `<div class="cham" id="cham" aria-live="polite">${oCham(b)}</div>`}`, 'bao');
 }
-async function cham(d) {
-  const b = dangXem;
-  if (dangGui || !b || S.diem[b.id] || performance.now() - mocMo < 500) return; // chạm đúp vào ô tiết mục không được tính thành chấm điểm
+async function xacNhanDiem() {
+  const b = dangXem, d = chon;
+  if (dangGui || !b || !d || S.diem[b.id]) return;
   dangGui = true;
-  for (const n of $$('.diem button')) { n.disabled = true; n.classList.toggle('dang', Number(n.dataset.diem) === d) }
-  if ($('#cham .nhanl')) $('#cham .nhanl').textContent = `Đang ghi nhận ${d} điểm…`;
+  for (const n of $$('.diem button, [data-xn]')) n.disabled = true;
+  $('[data-xn]').textContent = 'Đang ghi nhận…'; $('#cham .loi')?.remove();
   const k = await api('score', {item: b.id, score: d}); dangGui = false;
   const dangMo = hoi.open && dangXem === b && $('#cham');
   if (k.error === 'login') { ghiPhien(null); S.user = null; S.diem = {}; cho = b.id; if (hoi.open) hoi.close(); ve('login'); return veDau() }
@@ -320,7 +326,8 @@ document.addEventListener('click', async ev => {
   else if ('anh' in d) phongTo(dangXem.photos, Number(d.anh));
   else if ('them' in d) { const p = t.previousElementSibling; t.textContent = p.classList.toggle('gon') ? 'Xem thêm' : 'Thu gọn' }
   else if ('xem' in d) { const b = S.cfg.items.find(p => p.id === d.xem); if (b) cuaTM(b) }
-  else if ('diem' in d) cham(Number(d.diem));
+  else if ('diem' in d) chonDiem(Number(d.diem));
+  else if ('xn' in d) xacNhanDiem();
   else if ('dn' in d) {
     cho = hoi.contains(t) && dangXem ? dangXem.id : null;
     if (!THU) return dangNhapGoogle();
