@@ -142,7 +142,7 @@ window.canhXuan = canh => {
   const mauSan = v => tron([[1, .74, .30], [1, .36, .48], [.72, .40, 1], [.28, .66, 1], [.24, 1, .80]], v), mauAm = v => tron([[1, .70, .34], [1, .56, .20], [1, .80, .50], [1, .50, .30]], v); // màu đèn quét; bóng dây tóc
 
   /* ---------- Tiêu đề kính lỏng ---------- */
-  const ten = canh.querySelector('h1'); let chuK = null, dangChu = false, choChu = false;
+  const ten = canh.querySelector('h1'); let chuK = null, dangChu = false, choChu = false, giuChu = false;
   const nhoe = (a, w, h, r) => { // làm mềm mảng số, hai lượt hộp
     const b = new Float32Array(a.length); for (let l = 0; l < 2; l++) {
       for (let y = 0; y < h; y++) { let t = 0; const i = y * w; for (let x = -r; x < w; x++) { if (x + r < w) t += a[i + x + r]; if (x - r - 1 >= 0) t -= a[i + x - r - 1]; if (x >= 0) b[i + x] = t / (2 * r + 1) } }
@@ -173,7 +173,7 @@ window.canhXuan = canh => {
     return {a: A, b: BB, c: CC, w, h, D};
   }
   async function dungChu() {
-    if (!W || dangChu) return; dangChu = true;
+    if (!W) return; if (dangChu) { clearTimeout(henChu); henChu = setTimeout(dungChu, 60); return } dangChu = true;
     try {
       const cs = getComputedStyle(ten), co = parseFloat(cs.fontSize), chu = ten.textContent.toLocaleUpperCase('vi'), phong = `${cs.fontWeight} ${co}px ${cs.fontFamily}`;
       await document.fonts?.load(phong, chu); const coLogo = await lgo.decode().then(() => true, () => false);
@@ -189,19 +189,21 @@ window.canhXuan = canh => {
         const l = n.getContext('2d', {willReadFrequently: true}); l.imageSmoothingQuality = 'high'; l.drawImage(lgo, vien, vien, lw, lh);
         logK = {...dungKinh(n, D, Math.max(2.2, z * .036 * D), 1, [[z * .10, z * .035, .7], [z * .03, z * .015, .7]]), x: Math.round((v.left - k.left) * D) - vien, y: Math.round((v.top - k.top) * D) - vien, kieu: 8, y0: vien / n.height, cao: lh / n.height};
       }
-      choChu = false; canh.classList.add('chukinh'); canh.classList.toggle('logokinh', !!logK);
+      choChu = giuChu = false; canh.classList.add('chukinh'); canh.classList.toggle('logokinh', !!logK);
       if (it.matches && W) khung(performance.now());
-    } catch (e) { chuK = logK = null; canh.classList.remove('chukinh', 'logokinh') } dangChu = false;
+    } catch (e) { chuK = logK = null; canh.classList.remove('chukinh', 'logokinh') } dangChu = false; hien();
   }
+  // Cảnh động chỉ hiện khi đã đủ mọi thứ, và bắt đầu đúng khung hình của ảnh tĩnh đang nằm dưới, nên lúc chuyển không thấy nhảy hình
+  function hien() { if (daHien) return; daHien = true; t0 = performance.now(); if (W && anh[mq.matches ? 'dt' : 'rong']) khung(t0); canh.classList.add('cdong') }
   function veChu() {
-    if (choChu) return;
+    if (choChu && !giuChu) return;
     for (const k of [logK, chuK]) { if (!k) continue; const D = k.D, x = k.x / D, y = k.y / D, w = k.w / D, h = k.h / D;
       thuong(); ve({x: k.b}, x, y, w, h, {mo: .9});
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.c); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, Math.max(0, -k.x), 0, Math.max(0, k.x), cv.height - k.y - k.h, Math.min(k.w, cv.width - Math.max(0, k.x)), k.h); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.c); if (!giuChu) { gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, Math.max(0, -k.x), 0, Math.max(0, k.x), cv.height - k.y - k.h, Math.min(k.w, cv.width - Math.max(0, k.x)), k.h); gl.generateMipmap(gl.TEXTURE_2D) } gl.activeTexture(gl.TEXTURE0);
       ve({x: k.a}, x, y, w, h, {k: k.kieu, mau: [k.w, k.h, k.y0, k.cao]}) }
   }
 
-  let henChu, W, H, dpr, B, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0;
+  let henChu, W, H, dpr, B, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0, daHien = false;
   const gust = t => Math.sin(t * .6) + .5 * Math.sin(t * 1.1 + 1.3) + .3 * Math.sin(t * 1.9);
   const ve = (tx, x, y, w, h, {uv = [0, 0, 1, 1], piv = [.5, .5], rot = 0, gio = 0, ben = 0, rung = 0, t = 0, mo = 1, luoi: o = O1, k = 0, mau = [1, 1, 1, 0]} = {}) => {
     gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k); gl.uniform4fv(u.C, mau);
@@ -216,7 +218,7 @@ window.canhXuan = canh => {
   const DEM = [.66, .58, .64, 1], AM = [.62, .47, .43, 1];
 
   function khung(gio) {
-    const t = (gio - t0) / 1000 + 30, hep = mq.matches, c = CANH[hep ? 'dt' : 'rong'], ih = W * c.r, oy = H - ih; // luôn hiện trọn chiều ngang
+    const t = (gio - t0) / 1000 + 29, /*khung đầu trùng ảnh tĩnh*/ hep = mq.matches, c = CANH[hep ? 'dt' : 'rong'], ih = W * c.r, oy = H - ih; // luôn hiện trọn chiều ngang
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); thuong();
     gl.uniform2f(u.R, W, H); gl.uniform1f(u.t, t); gl.uniform4fv(u.L, c.lua);
     ve(anh.troi, 0, 0, W, H, {k: 1});
@@ -269,7 +271,7 @@ window.canhXuan = canh => {
     for (const h of HOA) { const p = (h.p + t * h.v) % 1, z = (hep ? 5.5 : 8) * h.s, x = W * (p * 1.15 - .05) + Math.sin(t * .6 + h.y * 20) * 22, y = H * (.10 + h.y * .35 + p * .62) + Math.sin(t * .9 + h.p * 30) * 10, xoay = Math.abs(Math.cos(t * 1.1 + h.p * 40)) * .8 + .2; ve(anh[h.k], x, y, z * xoay, z, {rot: t * .6 + h.p * 30, mo: Math.min(1, p * 8, (1 - p) * 6) * .9, mau: [.78, .70, .74, 1]}) }
     veChu();
   }
-  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [2.5, 2, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { choChu = true; canh.classList.remove('chukinh', 'logokinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK ? 120 : 0) }
+  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; const cungCo = Math.abs(r.width - W) < .5 && Math.abs(r.height - H) < .5; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [2.5, 2, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { giuChu = cungCo && (giuChu || !choChu); choChu = true; if (!giuChu) canh.classList.remove('chukinh', 'logokinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK && !giuChu ? 120 : 0) } // chỉ đổi độ nét thì giữ chữ kính cũ cho tới khi có bản mới, không chớp
   const it = matchMedia('(prefers-reduced-motion:reduce)');
   function lap(g) {
     id = 0; if (!chay) return;

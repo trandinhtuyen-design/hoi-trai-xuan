@@ -389,7 +389,13 @@ function vuaDong() {
   }
 }
 addEventListener('resize', vuaDong); addEventListener('load', vuaDong); document.fonts?.ready.then(vuaDong);
-function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || '') }
+const luuTen = kho('vn-ten', () => localStorage), luuBanner = kho('vn-banner', () => localStorage); // nhớ để lần mở sau hiện đúng ngay từ đầu
+function apDung() {
+  const h = $('#ten'), t = S.cfg.title; document.title = t; if (h.textContent !== t) h.textContent = t;
+  $('#canh').classList.toggle('anhten', t === h.dataset.goc); luuTen.ghi(t); luuBanner.ghi(S.cfg.banner ? '1' : null);
+  vuaDong(); banner(S.cfg.banner || '');
+}
+if (!luuBanner.doc()) { daGio = true; canhXuan($('#canh')) } // tải cảnh động ngay, không chờ máy chủ trả lời
 (async () => {
   const k = await api('boot');
   if (!k.ok) { main.innerHTML = `<section class="to giua">${loi('server')}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); return banner('') }
