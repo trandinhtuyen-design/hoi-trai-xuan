@@ -398,6 +398,13 @@ function taiPNG(id) {
   const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `QR_${id || 'chung'}.png`; a.click();
 }
 
+/* ---------- Kính lỏng: viền sáng xoay theo tay và theo lúc cuộn trang ---------- */
+if (navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium')) document.documentElement.classList.add('lg'); // chỉ nhân Chrome bẻ cong được nền phía sau kính
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let cho = 0, px = .3; const chieu = () => { cho ||= requestAnimationFrame(() => { cho = 0; document.documentElement.style.setProperty('--goc', (170 + px * 80 + scrollY * .12) % 360 + 'deg') }) };
+  addEventListener('pointermove', e => { px = e.clientX / innerWidth; chieu() }, {passive: true}); addEventListener('scroll', chieu, {passive: true}); chieu();
+}
+
 /* ---------- Điều hướng ---------- */
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
