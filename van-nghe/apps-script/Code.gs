@@ -4,13 +4,12 @@
  * chạy hàm caiDat một lần, rồi Triển khai > Ứng dụng web (Thực thi: Tôi, Truy cập: Bất kỳ ai).
  */
 
-const TAB = { cfg: 'Cấu hình', tm: 'Tiết mục', phieu: 'Phiếu chấm', kq: 'Kết quả' };
-const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã', 'Tiết mục', 'Gmail', 'Họ tên', 'Điểm'];
+const TAB = { cfg: 'Cấu hình', tm: 'Tiết mục', phieu: 'Phiếu chấm', kq: 'Kết quả', nv: 'Nhân viên' };
+const COT_PHIEU = ['Khóa', 'Ngày giờ chấm', 'Mã', 'Tiết mục', 'Mã nhân viên', 'Họ tên', 'Điểm'];
+const COT_NV = ['Mã NV', 'Họ tên'];
 const COT_TM = ['Mã', 'Tên tiết mục', 'Đội biểu diễn', 'Hiển thị', 'Giới thiệu', 'Ảnh'];
 const DIEM = [5, 6, 7, 8, 9, 10];
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập
-// Dùng chung Google Client ID với web vote báo tường vì hai trang cùng một địa chỉ github.io
-const CLIENT_ID = '50111439570-d7pkjo1ks2u0tm3l95ma9ol7vbih37i4.apps.googleusercontent.com';
 
 /* ---------- Cài đặt & menu ---------- */
 
@@ -31,17 +30,16 @@ function caiDat() {
   if (taoTab_(ss, TAB.cfg, ['Mục', 'Giá trị', 'Ghi chú'], [
     ['Tiêu đề', 'Văn Nghệ Hội Trại Xuân 2027', 'Dòng chữ lớn trên banner'],
     ['Ảnh banner', '', 'Tải lên ở trang quản trị. Để trống = dùng cảnh sân khấu có sẵn'],
-    ['Google Client ID', CLIENT_ID, 'Lấy ở Google Cloud, dạng ....apps.googleusercontent.com'],
     ['Mở chấm điểm', true, 'Bỏ dấu tích để khóa, không nhận thêm điểm'],
-    ['Đuôi email cho phép', '', 'Để trống = mọi tài khoản Google. Chỉ nhận Gmail thì ghi: gmail.com'],
     ['Mã quản trị', 'VN-' + Utilities.getUuid().slice(0, 6), 'Dùng để vào trang quản trị trên web. Ai có mã này đều sửa được nội dung'],
     ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'],
-  ])) ss.getSheetByName(TAB.cfg).getRange('B5').insertCheckboxes().setValue(true);
+  ])) ss.getSheetByName(TAB.cfg).getRange('B4').insertCheckboxes().setValue(true);
   thuMucAnh_();
 
   const tm = [1, 2, 3, 4, 5].map(i => ['TM0' + i, 'Tiết mục số ' + i, '', true, '', '']);
   if (taoTab_(ss, TAB.tm, COT_TM, tm)) ss.getSheetByName(TAB.tm).getRange(2, 4, tm.length, 1).insertCheckboxes().setValue(true);
   if (taoTab_(ss, TAB.phieu, COT_PHIEU, [])) ss.getSheetByName(TAB.phieu).hideColumns(1);
+  tabNV_();
   taoTab_(ss, TAB.kq, ['Hạng'], []);
   CacheService.getScriptCache().remove('cfg');
   capNhatKetQua();
@@ -76,8 +74,8 @@ function doGet() {
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
-    const ham = { boot: boot_, login: login_, score: cham_, results: results_,
-      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
+    const ham = { boot: boot_, login: login_, score: cham_, results: results_, votes: xemPhieu_,
+      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -88,18 +86,88 @@ function doPost(e) {
 function boot_(q) {
   const kq = { ok: true, config: congKhai_(cauHinh_()) };
   const u = docPhien_(q.session);
-  if (u) { kq.user = { email: u.e, name: u.n }; Object.assign(kq, daCham_(u.s)); }
+  if (u) { kq.user = { code: u.c, name: u.n }; Object.assign(kq, daCham_(u.s)); }
   return kq;
 }
 
+/** Đăng nhập bằng mã nhân viên: mã phải có trong tab Nhân viên. */
 function login_(q) {
-  const cfg = cauHinh_();
-  const t = q.accessToken ? kiemTraTruyCap_(q.accessToken, cfg.clientId) : kiemTraGoogle_(q.idToken, cfg.clientId);
-  if (!t) return { ok: false, error: 'login' };
-  const email = String(t.email).toLowerCase();
-  if (cfg.duoi.length && cfg.duoi.indexOf(email.split('@')[1]) < 0) return { ok: false, error: 'domain', allowed: cfg.duoi };
-  const u = { s: String(t.sub), e: email, n: String(t.name || email), x: Date.now() + GIO_PHIEN * 3600e3 };
-  return Object.assign({ ok: true, session: taoPhien_(u), user: { email: u.e, name: u.n } }, daCham_(u.s));
+  const k = khoaNV_(q.code);
+  if (!k) return { ok: false, error: 'code' };
+  if (!cauHinh_().open) return { ok: false, error: 'closed' };
+  const x = timNV_(k);
+  if (!x) return { ok: false, error: tabNV_().getLastRow() > 1 ? 'nostaff' : 'nolist' };
+  const u = { k: 'nv', s: 'NV:' + k, c: x.code, n: x.name, x: Date.now() + GIO_PHIEN * 3600e3 };
+  return Object.assign({ ok: true, session: taoPhien_(u), user: { code: u.c, name: u.n } }, daCham_(u.s));
+}
+
+/* ---------- Danh sách nhân viên ---------- */
+
+/** Bỏ khoảng trắng, không phân biệt hoa thường; mã toàn số thì 01285 và 1285 là một, vì Excel hay làm mất số 0 đầu. */
+function khoaNV_(v) {
+  const k = String(v === undefined || v === null ? '' : v).replace(/\s+/g, '').toUpperCase();
+  return /^\d+$/.test(k) ? k.replace(/^0+(?=\d)/, '') : k;
+}
+
+/** Tab Nhân viên; bản cài cũ chưa có thì tự tạo và sửa tiêu đề cột của Phiếu chấm. */
+function tabNV_() {
+  try { return tab_(TAB.nv); } catch (e) { /* chưa có tab */ }
+  taoTab_(SS_, TAB.nv, COT_NV, []);
+  const ph = tab_(TAB.phieu);
+  ph.getRange(1, 1, 1, COT_PHIEU.length).setValues([COT_PHIEU]);
+  ph.getRange(2, 2, ph.getMaxRows() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  return tab_(TAB.nv);
+}
+
+function docNV_() {
+  tabNV_();
+  return bang_(TAB.nv, 2).map(r => ({ code: String(r[0]).trim(), name: String(r[1]).trim() })).filter(x => x.code);
+}
+
+/** Tìm một mã. Người tìm thấy được nhớ tạm 10 phút, để khán giả đăng nhập cùng lúc không phải đọc lại cả danh sách. */
+function timNV_(k) {
+  const cache = CacheService.getScriptCache(), khoa = 'nv' + (cache.get('nvban') || 0) + ':' + k, san = cache.get(khoa);
+  if (san) return JSON.parse(san);
+  const x = docNV_().filter(p => khoaNV_(p.code) === k)[0];
+  if (x) cache.put(khoa, JSON.stringify(x), 600);
+  return x || null;
+}
+
+function xemNV_(q) { return saiMa_(q, cauHinh_()) || { ok: true, staff: docNV_() }; }
+
+function ghiNV_(ds) {
+  const sh = tabNV_(), cu = sh.getLastRow() - 1;
+  if (ds.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), ds.length + 1 - sh.getMaxRows());
+  if (ds.length) sh.getRange(2, 1, ds.length, 2).setValues(ds.map(x => [chu_(x.code), chu_(x.name)]));
+  if (cu > ds.length) sh.getRange(ds.length + 2, 1, cu - ds.length, sh.getLastColumn()).clearContent();
+  CacheService.getScriptCache().put('nvban', String(Date.now()), 21600); // danh sách đổi thì bỏ các mã đang nhớ tạm
+}
+
+/** mode 'thay': thay toàn bộ. mode 'them': thêm người mới, mã đã có thì cập nhật họ tên. */
+function luuNV_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const moi = (q.rows || []).map(r => ({ code: cat_(r[0], 40), name: cat_(r[1], 120) }));
+  if (!moi.length || moi.length > 100000) return { ok: false, error: 'rows' };
+  if (moi.some(x => !khoaNV_(x.code))) return { ok: false, error: 'code' };
+  if (moi.some(x => !x.name)) return { ok: false, error: 'staffname' };
+  return khoaGhi_(() => {
+    const co = {}, ds = [];
+    (q.mode === 'thay' ? [] : docNV_()).concat(moi).forEach(x => { const k = khoaNV_(x.code); if (co[k]) co[k].name = x.name; else { co[k] = x; ds.push(x); } });
+    ghiNV_(ds);
+  });
+}
+
+function xoaNV_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const k = khoaNV_(q.code);
+  return khoaGhi_(() => ghiNV_(docNV_().filter(x => khoaNV_(x.code) !== k)));
+}
+
+function khoaGhi_(viec) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  try { viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  return { ok: true, staff: docNV_() };
 }
 
 /**
@@ -115,7 +183,7 @@ function cham_(q) {
   if (!p || DIEM.indexOf(d) < 0) return { ok: false, error: 'item' };
   const cu = daCham_(u.s);
   if (cu.scores[p.id]) return Object.assign(cu.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, cu); // gửi lại vì mạng yếu thì báo đã ghi
-  tab_(TAB.phieu).appendRow([p.id + '|' + u.s, new Date(), p.id, chu_(p.name), chu_(u.e), chu_(u.n), d]);
+  tab_(TAB.phieu).appendRow([p.id + '|' + u.s, new Date(), p.id, chu_(p.name), chu_(u.c), chu_(u.n), d]);
   SpreadsheetApp.flush();
 
   const cache = CacheService.getScriptCache();
@@ -135,6 +203,12 @@ function congMo_() {
 function results_(q) {
   const cfg = cauHinh_(), sai = saiMa_(q, cfg);
   return sai || Object.assign({ ok: true }, tongHop_(cfg));
+}
+
+/** Từng phiếu: ai chấm, tiết mục nào, mấy điểm, lúc nào (đến giây). */
+function xemPhieu_(q) {
+  const cfg = cauHinh_();
+  return saiMa_(q, cfg) || { ok: true, votes: phieu_().map(x => ({ t: x.t, code: x.m, name: x.n, item: x.p, d: x.d })) };
 }
 
 /* ---------- Quản trị nội dung (đều cần mã quản trị) ---------- */
@@ -246,9 +320,7 @@ function cauHinh_() {
     title: String(m['Tiêu đề'] || 'Văn Nghệ Hội Trại Xuân 2027'),
     guide: String(m['Thể lệ'] || ''),
     banner: String(m['Ảnh banner'] || '').trim(),
-    clientId: String(m['Google Client ID'] || '').trim(),
     open: m['Mở chấm điểm'] === true || String(m['Mở chấm điểm']).toUpperCase() === 'TRUE',
-    duoi: String(m['Đuôi email cho phép'] || '').toLowerCase().split(/[\s,;]+/).map(s => s.replace(/^@/, '')).filter(String),
     pin: String(m['Mã quản trị'] || '').trim(),
     allItems: bang_(TAB.tm, COT_TM.length).filter(r => r[0] !== '').map(r => ({
       id: String(r[0]).trim(), name: String(r[1]), unit: String(r[2]), show: hien(r[3]), content: String(r[4]),
@@ -260,18 +332,18 @@ function cauHinh_() {
 }
 
 function congKhai_(c) {
-  return { title: c.title, guide: c.guide, banner: c.banner, clientId: c.clientId, open: c.open, items: c.items };
+  return { title: c.title, guide: c.guide, banner: c.banner, open: c.open, items: c.items };
 }
 
 /* ---------- Phiếu chấm & kết quả ---------- */
 
-/** Mọi phiếu hợp lệ. Mỗi người mỗi tiết mục chỉ tính phiếu đầu tiên. */
+/** Mọi phiếu hợp lệ: chấm bằng mã nhân viên, mỗi người mỗi tiết mục chỉ tính phiếu đầu tiên. Phiếu chấm thử bằng Gmail của bản cũ không được tính. */
 function phieu_() {
   const co = {}, ds = [];
   bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
     const k = String(r[0]), d = Number(r[6]);
-    if (!k || co[k] || DIEM.indexOf(d) < 0) return;
-    co[k] = true; ds.push({ p: k.split('|')[0], s: k.split('|')[1], d: d });
+    if (k.indexOf('|NV:') < 0 || co[k] || DIEM.indexOf(d) < 0) return;
+    co[k] = true; ds.push({ p: k.split('|')[0], s: k.split('|')[1], d: d, t: r[1] ? new Date(r[1]).getTime() : 0, m: String(r[4]), n: String(r[5]) });
   });
   return ds;
 }
@@ -306,35 +378,6 @@ function capNhatKetQua() {
 
 /* ---------- Đăng nhập ---------- */
 
-/** Hỏi Google xem thẻ đăng nhập có thật không. Người chấm không thể tự gõ Gmail của người khác. */
-function kiemTraGoogle_(idToken, clientId) {
-  if (!idToken || !clientId) return null;
-  const url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken);
-  let r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-  if (r.getResponseCode() >= 500 || r.getResponseCode() === 429) { Utilities.sleep(700); r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); }
-  if (r.getResponseCode() !== 200) return null;
-  const t = JSON.parse(r.getContentText());
-  const dung = t.aud === clientId && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) &&
-    Number(t.exp) * 1000 > Date.now() && String(t.email_verified) === 'true' && t.sub && t.email;
-  return dung ? t : null;
-}
-
-/** Khi đăng nhập bằng nút trên trang: thẻ phải do đúng web này xin, rồi mới hỏi Google tên người dùng. */
-function kiemTraTruyCap_(token, clientId) {
-  if (!token || !clientId) return null;
-  const hoi = (url, opt) => {
-    const o = Object.assign({ muteHttpExceptions: true }, opt || {});
-    let r = UrlFetchApp.fetch(url, o);
-    if (r.getResponseCode() >= 500 || r.getResponseCode() === 429) { Utilities.sleep(700); r = UrlFetchApp.fetch(url, o); }
-    return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
-  };
-  const t = hoi('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token));
-  if (!t || t.aud !== clientId || !(Number(t.exp) * 1000 > Date.now())) return null;
-  const u = hoi('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + token } });
-  if (!u || !u.sub || u.sub !== t.sub || !u.email || String(u.email_verified) !== 'true') return null;
-  return { sub: u.sub, email: u.email, name: u.name };
-}
-
 function ky_(s) {
   const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
   if (!secret) throw new Error('Chưa chạy caiDat');
@@ -348,7 +391,7 @@ function docPhien_(s) {
   const a = String(s || '').split('.');
   if (a.length !== 2 || ky_(a[0]) !== a[1]) return null;
   const u = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(a[0])).getDataAsString('UTF-8'));
-  return u.x > Date.now() ? u : null;
+  return u.k === 'nv' && u.x > Date.now() ? u : null; // phiên đăng nhập bằng Gmail của bản cũ không còn dùng được
 }
 
 /* ---------- Tiện ích ---------- */

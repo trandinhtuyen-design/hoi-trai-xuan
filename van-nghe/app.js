@@ -16,7 +16,7 @@ async function api(action, data = {}) {
   data = {session: S.session, ...data};
   if (THU) return MAU(action, data);
   let cuoi;
-  for (let i = 0; i < (action === 'score' ? 6 : 4); i++) {
+  for (let i = 0; i < (['score', 'login'].includes(action) ? 6 : 4); i++) {
     if (i) await new Promise(r => setTimeout(r, 700 * 2 ** i * (.6 + Math.random() * .8)));
     const ngat = new AbortController(), hen = setTimeout(() => ngat.abort(), action === 'upload' ? 90000 : 30000);
     try {
@@ -31,11 +31,11 @@ async function api(action, data = {}) {
 }
 
 /* ---------- Trạng thái ---------- */
-const S = {session: THU ? null : phien.doc(), user: null, diem: {}, cfg: null};
+const S = {session: THU ? null : phien.doc(), user: null, diem: {}, chon: {}, gui: {}, loi: {}, cfg: null};
 const DIEM = [5, 6, 7, 8, 9, 10];
 const LOI = {
-  net: 'Mạng yếu, chưa ghi nhận được. Bấm Xác Nhận lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
-  login: 'Hãy đăng nhập lại.', popup: 'Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại.', domain: 'Email này không được phép chấm điểm. Hãy chọn tài khoản khác.', closed: 'Cổng chấm điểm đã đóng. Cảm ơn bạn đã tham gia!', item: 'Không tìm thấy tiết mục này. Hãy tải lại trang.',
+  net: 'Mạng yếu, chưa ghi nhận được. Bấm lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
+  login: 'Hãy đăng nhập lại.', nostaff: 'Mã nhân viên này không có trong danh sách. Kiểm tra lại mã hoặc hỏi ban tổ chức.', nolist: 'Ban tổ chức chưa cập nhật danh sách nhân viên.', code: 'Chưa nhập mã nhân viên.', staffname: 'Chưa nhập họ tên.', rows: 'File không có dòng nào dùng được.', closed: 'Cổng chấm điểm đã đóng. Cảm ơn bạn đã tham gia!', item: 'Không tìm thấy tiết mục này. Hãy tải lại trang.',
   pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên tiết mục.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
@@ -51,8 +51,8 @@ const xacNhan = (tieuDe, chu, nut, huy = 'Xem lại') => new Promise(ok => {
   let kq = false; $('#dongy').onclick = () => { kq = true; hoi.close() }; hoi.addEventListener('close', () => ok(kq), {once: true});
 });
 let henNhac; const nhac = t => { const n = $('#nhac'); n.textContent = t; n.hidden = false; clearTimeout(henNhac); henNhac = setTimeout(() => n.hidden = true, 2500) };
-const huongDan = () => moCua(`<h3>Cách chấm điểm</h3><ol><li>Bấm <b>Đăng Nhập Để Chấm Điểm</b> và chọn tài khoản Google trên máy. Chỉ cần một lần.</li><li>Chọn tiết mục, chọn số điểm từ <b>5 đến 10</b>, rồi bấm <b>Xác Nhận</b>.</li></ol>
-  <p><b>Bấm Xác Nhận rồi thì không chấm lại và không sửa được.</b></p><p>Mỗi Gmail chấm được cả ${S.cfg.items.length} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu tên, Gmail và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
+const huongDan = () => moCua(`<h3>Cách chấm điểm</h3><ol><li>Nhập mã nhân viên của bạn rồi bấm <b>Đăng Nhập</b>.</li><li>Ở mỗi tiết mục, chọn số điểm từ <b>5 đến 10</b>.</li><li>Bấm <b>Xác Nhận</b> ngay tại tiết mục đó.</li></ol>
+  <p><b>Bấm Xác Nhận rồi thì không chấm lại và không sửa được.</b></p><p>Mỗi mã nhân viên chấm được cả ${S.cfg.items.length} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu mã nhân viên, họ tên và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
 
 /* ---------- Ảnh ---------- */
 const laLink = u => /^(https?|blob|data):|\.(webp|png|jpe?g)$/i.test(u);
@@ -63,9 +63,10 @@ addEventListener('error', e => { // ảnh Drive lỗi thì thử đường dẫn
   const i = e.target; if (i.tagName !== 'IMG' || !i.dataset.id || i.dataset.lai) return;
   i.dataset.lai = 1; i.src = `https://drive.google.com/thumbnail?id=${i.dataset.id}&sz=w${i.dataset.w}`;
 }, true);
-document.addEventListener('load', e => { // ảnh dọc hoặc quá dài thì hiện trọn trên nền mờ của chính nó, không cắt mất người
-  const i = e.target; if (i.tagName !== 'IMG' || i.classList.contains('mo') || !i.closest('.luoi .t')) return;
-  const r = i.naturalWidth / i.naturalHeight; if (r > 1.2 && r < 1.85 || i.classList.contains('tron')) return;
+document.addEventListener('load', e => { // khung co theo tỷ lệ ảnh; ảnh dọc hoặc quá dài thì hiện trọn trên nền mờ của chính nó, không cắt mất người
+  const i = e.target, k = i.tagName === 'IMG' && !i.classList.contains('mo') && i.closest('.luoi .t'); if (!k || i.src.includes('bia-mau')) return;
+  const r = i.naturalWidth / i.naturalHeight; k.style.aspectRatio = Math.min(1.9, Math.max(1.333, r));
+  if (r > 1.3 && r < 1.95 || i.classList.contains('tron')) return;
   const n = i.cloneNode(); n.className = 'mo'; i.classList.add('tron'); i.before(n);
 }, true);
 function phongTo(ds, i) {
@@ -90,113 +91,55 @@ function banner(u) {
   im.src = ds.shift();
 }
 
-/* ---------- Trình duyệt trong Zalo, Facebook: Google chặn đăng nhập ở đây ---------- */
-const UA = navigator.userAgent, ANDROID = /Android/.test(UA);
-const TRONG_APP = !THU && (/Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|; wv\)/i.test(UA) || (/iPhone|iPad/.test(UA) && !/Safari\//.test(UA)));
-const moNgoai = () => `<h3>Mở bằng ${ANDROID ? 'Chrome' : 'Safari'} để chấm điểm</h3>
-  ${ANDROID ? `<a class="btn" style="text-decoration:none" href="intent://${esc(location.href.replace(/^https?:\/\//, ''))}#Intent;scheme=https;package=com.android.chrome;end">Mở bằng Chrome</a>` : ''}
-  <p><button class="btn phu" id="chep">Sao chép liên kết</button></p><p class="nho" id="daChep">Hoặc mở Camera và quét lại mã QR.</p>`;
-
-/* ---------- Đăng nhập Google ---------- */
-let gsi;
-const taiGsi = () => gsi ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client?hl=vi'; s.onload = ok; s.onerror = () => { gsi = null; ko() }; document.head.append(s) });
-let mayDN = null, dangVao = false;
-async function chuanBiDN() {
-  const o = $('#gsi');
-  if (!S.cfg.clientId) return o.innerHTML = '<p class="loi">Chưa có Google Client ID ở tab Cấu hình.</p>';
-  try {
-    await taiGsi();
-    const vao = async du => {
-      if (dangVao || S.user) return; dangVao = true;
-      for (const b of $$('[data-dn]')) { b.disabled = true; b.textContent = 'Đang đăng nhập…' }
-      const k = await api('login', du); dangVao = false;
-      if (!k.ok) return loiDN(k.error);
-      ghiPhien(k.session); S.user = k.user; nhanDiem(k); ve(); moLai();
-    };
-    // Bấm nút: mở bảng chọn các tài khoản Google đang có trên máy
-    mayDN = google.accounts.oauth2.initTokenClient({client_id: S.cfg.clientId, scope: 'openid email profile', prompt: 'select_account',
-      callback: r => r.access_token ? vao({accessToken: r.access_token}) : loiDN('login'),
-      error_callback: e => { if (e.type === 'popup_failed_to_open') loiDN('popup') }});
-    // Tự hiện sẵn tài khoản khi mở trang, nếu trình duyệt cho phép
-    google.accounts.id.initialize({client_id: S.cfg.clientId, context: 'signin', auto_select: true, itp_support: true, cancel_on_tap_outside: false, callback: r => vao({idToken: r.credential})});
-    google.accounts.id.prompt();
-  } catch { mayDN = null }
-}
-async function dangNhapGoogle() {
-  if (!mayDN) { await chuanBiDN(); if (!mayDN) return nhac('Mạng yếu, bấm lại nhé'); }
-  mayDN.requestAccessToken();
+/* ---------- Đăng nhập bằng mã nhân viên ---------- */
+const nutHD = nutI('hoi', 'Cách chấm điểm', 'data-hd');
+const ghiThu = () => THU ? '<p class="thu">Bản xem thử, dữ liệu không được lưu</p>' : '';
+const oDangNhap = (e, ma = '') => `<form class="to dnhap" id="fdn"><div class="dong"><label for="ma">Mã Nhân Viên Của Bạn</label>${nutHD}</div><input class="o" id="ma" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" required value="${esc(ma)}" ${THU ? 'placeholder="Xem thử: 1001 hoặc 1002"' : ''} ${e ? 'aria-invalid="true"' : ''}><div id="loidn">${e ? loi(e) : ''}</div><button class="btn">Đăng Nhập</button></form>`;
+async function dangNhap(ma) {
+  const b = $('#fdn .btn'); if (b.disabled) return; b.disabled = true; b.textContent = 'Đang kiểm tra…'; $('#loidn').innerHTML = '';
+  const k = await api('login', {code: ma});
+  if (!$('#fdn')) return;
+  if (!k.ok) { b.disabled = false; b.textContent = 'Đăng Nhập'; $('#loidn').innerHTML = k.error === 'net' ? '<p class="loi" role="alert">Mạng yếu, chưa đăng nhập được. Bấm lại nhé.</p>' : loi(k.error); $('#ma').select(); return }
+  ghiPhien(k.session); S.user = k.user; S.chon = {}; S.loi = {}; nhanDiem(k); ve(); veDau();
 }
 
-const loiDN = e => { if (hoi.open) hoi.close(); ve(e); veDau() };
-let cho = null; // tiết mục đang xem dở lúc bấm đăng nhập, đăng nhập xong mở lại ngay
-function moLai() { const b = cho && S.cfg.items.find(p => p.id === cho); cho = null; if (b) cuaTM(b) }
-
-/* ---------- Người chấm ---------- */
+/* ---------- Người chấm: chọn điểm và xác nhận ngay trong ô của từng tiết mục ---------- */
 const DAU = '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>';
 const nhanDiem = k => S.diem = k.scores || {};
 const daCham = () => S.cfg.items.filter(p => S.diem[p.id]).length;
-const ghiThu = () => THU ? '<p class="thu">Bản xem thử, dữ liệu không được lưu</p>' : '';
-const nutHD = nutI('hoi', 'Cách chấm điểm', 'data-hd');
-const nhanO = b => S.diem[b.id] ? `<span class="nutc xong">${DAU}${S.diem[b.id]} điểm</span>` : S.cfg.open ? '<span class="nutc">Chấm điểm</span>' : '<span class="nutc dong1">Chưa chấm</span>';
-function capNhat() { // chỉ vẽ lại nhãn và ô tiến độ để ảnh không nháy
-  for (const l of $$('[data-li]')) { const b = S.cfg.items.find(p => p.id === l.dataset.li); if (!b) continue; l.className = S.diem[b.id] ? 'roi' : ''; l.querySelector('.kq').innerHTML = nhanO(b) }
+const coXem = b => b.content || b.photos.length;
+function oDiem(b) {
+  const d = S.diem[b.id], c = S.chon[b.id], g = S.gui[b.id];
+  if (!d && !S.cfg.open) return '<p class="nhanl">Chưa chấm</p>';
+  return `<div class="diem" role="group" aria-label="Điểm cho ${esc(b.name)}">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm" aria-pressed="${n === (d || c)}" ${d || g ? 'disabled' : ''}>${n}</button>`).join('')}</div>` +
+    (d ? `<p class="daghi">${DAU}Đã ghi nhận ${d} điểm</p>` : c ? `<button type="button" class="btn xn" data-xn ${g ? 'disabled' : ''}>${g ? 'Đang ghi nhận…' : 'Xác Nhận'}</button><p class="nhanl">Bạn chọn <b>${c} điểm</b>. Xác nhận rồi thì không sửa được.</p>${S.loi[b.id] ? loi(S.loi[b.id]) : ''}` : '');
+}
+function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi, ảnh không nháy
+  for (const l of $$('[data-li]')) { const b = S.cfg.items.find(p => p.id === l.dataset.li); if (!b || id && b.id !== id) continue; l.classList.toggle('roi', !!S.diem[b.id]); l.querySelector('.od').innerHTML = oDiem(b) }
   if ($('#oluot')) $('#oluot').innerHTML = oTienDo();
 }
 const oTienDo = () => { const n = daCham(), q = S.cfg.items.length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Bạn đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q} tiết mục`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i><span>${esc(S.user.email)}</span></div>${nutHD}` };
-const nutDN = () => TRONG_APP ? `<div class="giua">${moNgoai()}</div>` : '<button type="button" class="btn" data-dn>Đăng Nhập Để Chấm Điểm</button>';
-function oTren(e) {
-  if (!S.cfg.open) return `<div class="luot"><img src="hoa-mai.webp" alt=""><div><b>Cổng chấm điểm đã đóng</b><span>Cảm ơn bạn đã tham gia!</span></div>${nutHD}</div>`;
-  if (!S.user) return `<div class="dn" id="dn">${e ? loi(e) : ''}${TRONG_APP ? nutDN() : `<div id="gsi">${nutDN()}</div>`}</div>`;
-  return `<div class="luot" id="oluot">${oTienDo()}</div>${e ? loi(e) : ''}`;
-}
-const hangNgoai = e => `<div class="ngoai ${S.user || !S.cfg.open ? 'da' : TRONG_APP ? 'app' : ''}"><div class="nd1">${oTren(e)}</div>${S.user || !S.cfg.open ? '' : nutHD}</div>`;
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i><span>${esc(S.user.name)} · ${esc(S.user.code)}</span></div>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Đổi mã</button>'}${nutHD}` };
 function ve(e) {
-  main.className = 'vua';
+  main.className = 'hep';
   if (location.hash === '#quan-tri') return veQT();
-  main.innerHTML = ghiThu() + hangNgoai(e) + `<section class="to" aria-label="Danh sách tiết mục"><ul class="luoi">${S.cfg.items.map((p, i) => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 800) : '<img src="bia-mau.webp" alt="">'}<i class="so1" style="font-style:normal">${i + 1}</i></span><span class="nd2"><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b><span class="kq"></span></span></button></li>`).join('')}</ul></section>`;
-  if ($('#gsi') && !THU) chuanBiDN();
+  if (!S.user && S.cfg.open) { main.innerHTML = ghiThu() + oDangNhap(e); return }
+  main.innerHTML = ghiThu() + (S.cfg.open ? '' : `<div class="luot"><img src="hoa-mai.webp" alt=""><div><b>Cổng chấm điểm đã đóng</b><span>Cảm ơn bạn đã tham gia!</span></div>${S.user ? '' : nutHD}</div>`) + (S.user ? `<div class="luot" id="oluot"></div>` : '') +
+    `<ul class="luoi" aria-label="Danh sách tiết mục">${S.cfg.items.map((p, i) => { const h = p.photos[0] ? img(p.photos[0], 1000) : '<img src="bia-mau.webp" alt="">';
+      return `<li data-li="${esc(p.id)}"><div class="dau2"><i>${i + 1}</i><h2>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</h2></div>${coXem(p) ? `<button type="button" class="t" data-xem="${esc(p.id)}" aria-label="Xem ảnh và giới thiệu ${esc(p.name)}">${h}</button>` : `<div class="t">${h}</div>`}<div class="od"></div></li>` }).join('')}</ul>`;
   capNhat();
 }
-document.addEventListener('click', async e => { if (e.target.id !== 'chep') return; const o = e.target.closest('div').querySelector('#daChep'); try { await navigator.clipboard.writeText(location.href); o.textContent = 'Đã sao chép. Dán vào Chrome hoặc Safari.' } catch { o.textContent = location.href } });
-
-/* ---------- Chấm điểm: chọn số, đổi thoải mái, bấm Xác Nhận mới ghi ---------- */
-let dangGui = false, dangXem = null, chon = 0;
-const nhanChon = () => chon ? `Bạn chọn <b>${chon} điểm</b>. Xác nhận rồi thì không sửa được.` : 'Chọn số điểm rồi bấm Xác Nhận.';
-function chonDiem(d) { // mới chọn, chưa gửi đi
-  if (dangGui) return; chon = d;
-  for (const n of $$('.diem button')) n.setAttribute('aria-pressed', Number(n.dataset.diem) === d);
-  $('[data-xn]').disabled = false; $('#nhanl').innerHTML = nhanChon(); $('#cham .loi')?.remove();
-}
-const huy = (d, no) => `<div class="huy ${no ? 'no' : ''}">${d}</div>`;
-function oCham(b, e) {
-  const d = S.diem[b.id];
-  if (d) return `${huy(d)}<h3>Bạn đã chấm ${d} điểm</h3><p class="nhanl">Điểm đã ghi nhận, không sửa được.</p>`;
-  if (!S.cfg.open) return '<h3>Cổng chấm điểm đã đóng</h3>';
-  if (!S.user) return TRONG_APP ? moNgoai() : `<p class="nhanl" style="margin-bottom:14px">Đăng nhập một lần, chấm được cả ${S.cfg.items.length} tiết mục.</p>${nutDN()}`;
-  return `<h3>Bạn chấm mấy điểm?</h3><div class="diem">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm" aria-pressed="${n === chon}">${n}</button>`).join('')}</div><button type="button" class="btn xn" data-xn ${chon ? '' : 'disabled'}>Xác Nhận</button><p class="nhanl" id="nhanl">${nhanChon()}</p>${e ? loi(e) : ''}`;
-}
-function cuaTM(b, thu) {
-  if (!dangGui) chon = 0; dangXem = b;
-  moCua(`<div style="padding-top:38px">${thongTin(b)}</div>${thu ? '' : `<div class="cham" id="cham" aria-live="polite">${oCham(b)}</div>`}`, 'bao');
-}
-async function xacNhanDiem() {
-  const b = dangXem, d = chon;
-  if (dangGui || !b || !d || S.diem[b.id]) return;
-  dangGui = true;
-  for (const n of $$('.diem button, [data-xn]')) n.disabled = true;
-  $('[data-xn]').textContent = 'Đang ghi nhận…'; $('#cham .loi')?.remove();
-  const k = await api('score', {item: b.id, score: d}); dangGui = false;
-  const dangMo = hoi.open && dangXem === b && $('#cham');
-  if (k.error === 'login') { ghiPhien(null); S.user = null; S.diem = {}; cho = b.id; if (hoi.open) hoi.close(); ve('login'); return veDau() }
-  if (k.error === 'closed') { S.cfg.open = false; ve(); if (dangMo) $('#cham').innerHTML = '<h3>Cổng chấm điểm đã đóng</h3><p class="nhanl">Điểm vừa chọn không được ghi nhận.</p>'; else nhac('Cổng chấm điểm đã đóng'); return }
+let dangXem = null;
+function cuaTM(b) { dangXem = b; moCua(`<div style="padding-top:38px">${thongTin(b)}</div>`, 'bao') }
+async function xacNhanDiem(id) {
+  const d = S.chon[id]; if (!d || S.gui[id] || S.diem[id]) return;
+  S.gui[id] = true; delete S.loi[id]; capNhat(id);
+  const k = await api('score', {item: id, score: d}); delete S.gui[id];
+  if (k.error === 'login') { ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; ve('login'); return veDau() }
+  if (k.error === 'closed') { S.cfg.open = false; ve(); return moCua('<h3>Cổng chấm điểm đã đóng</h3><p>Điểm vừa chọn không được ghi nhận.</p>') }
   if (k.scores) nhanDiem(k);
-  capNhat(); const c = S.diem[b.id];
-  if (!c) { if (dangMo) $('#cham').innerHTML = oCham(b, k.error || 'server'); else nhac('Chưa ghi nhận được, hãy chấm lại'); return }
-  if (!dangMo) return nhac(`Đã ghi nhận ${c} điểm`);
-  const con = S.cfg.items.length - daCham();
-  $('#cham').innerHTML = `${huy(c, true)}<h3>${k.ok ? `Đã ghi nhận ${c} điểm` : `Bạn đã chấm ${c} điểm trước đó`}</h3><p class="nhanl">${con ? `Còn ${con} tiết mục chưa chấm.` : 'Bạn đã chấm đủ các tiết mục. Cảm ơn bạn!'}</p><button class="btn" style="margin-top:14px" data-dong>Đóng</button>`;
-  $('#cham').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  if (S.diem[id]) { delete S.chon[id]; if (!k.ok) nhac(`Tiết mục này đã chấm ${S.diem[id]} điểm trước đó`) } else S.loi[id] = k.error || 'server';
+  capNhat(id);
 }
 
 /* ---------- Quản trị ---------- */
@@ -213,11 +156,11 @@ async function veQT(e) {
     $('#fpin').onsubmit = ev => { ev.preventDefault(); pin = $('#pin').value.trim(); $('#fpin .btn').disabled = true; if (!THU) maQT.ghi(pin); veQT() };
     return;
   }
-  const MUC = {kq: 'Kết quả', tm: 'Tiết mục', qr: 'Mã QR', cd: 'Cài đặt'}, mo = QT.settings.open;
+  const MUC = {kq: 'Kết quả', ph: 'Phiếu chấm', tm: 'Tiết mục', nv: 'Nhân viên', qr: 'Mã QR', cd: 'Cài đặt'}, mo = QT.settings.open;
   main.innerHTML = ghiThu() + `<section class="to"><div class="khongin"><div class="dong"><h2>Quản trị</h2><button class="link" data-mo="">Về trang chấm</button></div>
     <div class="cong ${mo ? 'mo' : ''}"><span>${chuCong(mo)}</span><button class="btn ${mo ? '' : 'xanh'}" data-cong2>${mo ? 'Đóng cổng' : 'Mở cổng'}</button></div>
     <div class="chon">${Object.entries(MUC).map(([k, t]) => `<button class="btn phu" data-muc="${k}" aria-pressed="${muc === k}">${t}</button>`).join('')}</div></div><div id="khung"></div></section>`;
-  ({kq: mucKQ, tm: mucTM, qr: mucQR, cd: mucCD})[muc]();
+  ({kq: mucKQ, ph: mucPH, tm: mucTM, nv: mucNV, qr: mucQR, cd: mucCD})[muc]();
 }
 const khung = h => $('#khung').innerHTML = h;
 async function luu(action, data, xong) {
@@ -236,6 +179,30 @@ async function mucKQ(ngam) {
   khung(`<div class="dong"><div class="so"><div><b>${so(k.voters)}</b>người chấm</div><div><b>${so(k.count)}</b>lượt chấm</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>
     <ol class="bxh">${k.rows.map(r => `<li class="${r.rank && r.rank <= 3 ? 'top' : ''}"><span class="h">${r.rank || '–'}</span><div><b>${esc(r.name)}</b>${r.unit ? `<small class="hm"> · ${esc(r.unit)}</small>` : ''}<div class="thanhd"><i style="width:${r.avg * 10}%"></i></div><div class="phanbo">${DIEM.map((d, i) => `<span><b>${so(r.dist[i])}</b>${d}đ</span>`).join('')}</div></div><div class="d">${r.n ? r.avg.toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '–'}<small>${so(r.n)} lượt</small><small>tổng ${so(r.total)}</small></div></li>`).join('')}</ol>`);
   clearInterval(hen); hen = setInterval(() => document.hidden || mucKQ(true), 20000);
+}
+
+// Phiếu chấm: ai chấm, tiết mục nào, mấy điểm, lúc nào
+let dsPH = [], timPH = '';
+const gio = t => { if (!t) return ''; const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'}).formatToParts(t).map(x => [x.type, x.value])); return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}` };
+const tenTM = id => QT.items.find(p => p.id === id)?.name || id;
+async function mucPH() {
+  khung('<p>Đang mở phiếu chấm…</p>'); const k = await api('votes', {pin});
+  if (location.hash !== '#quan-tri' || muc !== 'ph' || !$('#khung')) return; if (!k.ok) return khung(loi(k.error));
+  dsPH = k.votes.sort((a, b) => b.t - a.t);
+  khung(`<div class="dong" style="flex-wrap:wrap"><div class="so"><div><b>${so(dsPH.length)}</b>phiếu chấm</div></div>${dsPH.length ? '<button class="btn" data-taiph>Tải file Excel</button>' : ''}</div><div id="loi"></div>
+   ${dsPH.length ? `<input class="o" id="timph" style="margin-top:14px" placeholder="Tìm mã, họ tên hoặc tiết mục" aria-label="Tìm phiếu chấm" value="${esc(timPH)}"><ul class="hangbao dsnv" id="kqph"></ul>` : '<p>Chưa có ai chấm điểm.</p>'}`);
+  if ($('#timph')) { veTimPH(); $('#timph').oninput = e => { timPH = e.target.value; veTimPH() } }
+}
+function veTimPH() {
+  const q = gon(timPH), ds = q ? dsPH.filter(x => [x.code, x.name, tenTM(x.item)].some(v => gon(v).includes(q))) : dsPH;
+  $('#kqph').innerHTML = ds.slice(0, 50).map(x => `<li><div><b>${esc(x.name)}</b><small>${esc(x.code)} · ${esc(tenTM(x.item))}</small><small>${gio(x.t)}</small></div><span class="dph">${x.d}</span></li>`).join('') + (ds.length > 50 ? `<li><small>Còn ${so(ds.length - 50)} phiếu nữa, gõ để tìm hoặc tải file Excel.</small></li>` : ds.length ? '' : '<li><small>Không tìm thấy.</small></li>');
+}
+async function taiPH(t) {
+  t.disabled = true; try {
+    await taiThuVien();
+    const w = XLSX.utils.book_new(), sh = XLSX.utils.aoa_to_sheet([['STT', 'Ngày giờ chấm', 'Mã nhân viên', 'Họ tên', 'Tiết mục', 'Điểm'], ...[...dsPH].reverse().map((x, i) => [i + 1, gio(x.t), x.code, x.name, tenTM(x.item), x.d])]);
+    sh['!cols'] = [6, 21, 16, 28, 34, 8].map(wch => ({wch})); XLSX.utils.book_append_sheet(w, sh, 'Phiếu chấm'); XLSX.writeFile(w, 'Phieu-cham-Van-Nghe.xlsx');
+  } catch { $('#loi').innerHTML = '<p class="loi" role="alert">Chưa tải được file. Bấm lại nhé.</p>' } t.disabled = false;
 }
 
 // Tiết mục
@@ -276,9 +243,66 @@ async function taiAnh(f, ten, canh) { // thu nhỏ trên máy trước khi gửi
   } catch { $('#loi').innerHTML = loi('image') }
 }
 
+// Nhân viên: danh sách mã được phép đăng nhập chấm điểm
+let dsNV = null, docFile = null, timNV = '';
+const khoaNV = v => { const k = String(v ?? '').replace(/\s+/g, '').toUpperCase(); return /^\d+$/.test(k) ? k.replace(/^0+(?=\d)/, '') : k }; // 01285 và 1285 là một
+const gon = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+const COT_MA = ['manv', 'manhanvien', 'manhansu', 'user', 'username', 'userid', 'mauser', 'msnv'], COT_TEN = ['hoten', 'hovaten', 'name', 'fullname', 'hotennv', 'hotennhanvien', 'hovatennhanvien', 'tennv', 'tennhanvien'];
+let thuVien; const taiThuVien = () => thuVien ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'xlsx.core.min.js'; s.onload = ok; s.onerror = () => { thuVien = null; ko() }; document.head.append(s) });
+async function docDanhSach(f) {
+  await taiThuVien();
+  const w = XLSX.read(/\.(csv|txt)$/i.test(f.name) ? await f.text() : await f.arrayBuffer(), {type: /\.(csv|txt)$/i.test(f.name) ? 'string' : 'array', raw: true});
+  for (const t of w.SheetNames) {
+    const d = XLSX.utils.sheet_to_json(w.Sheets[t], {header: 1, raw: true, defval: ''});
+    for (let i = 0; i < Math.min(20, d.length); i++) { // tìm dòng tiêu đề trong 20 dòng đầu của từng trang tính
+      const h = Array.from(d[i], gon), cot = ds => { for (const x of ds) { const c = h.indexOf(x); if (c >= 0) return c } return -1 }, m = cot(COT_MA), n = cot(COT_TEN);
+      if (m < 0 || n < 0) continue;
+      const co = new Map(); let bo = 0, trung = 0;
+      for (const r of d.slice(i + 1)) { const code = String(r[m] ?? '').trim(), name = String(r[n] ?? '').trim(), k = khoaNV(code); if (!code && !name) continue; if (!k || !name) { bo++; continue } if (co.has(k)) trung++; co.set(k, {code, name}) }
+      return {ten: f.name, cotMa: String(d[i][m]).trim(), cotTen: String(d[i][n]).trim(), rows: [...co.values()], bo, trung};
+    }
+  }
+  return null;
+}
+async function mucNV(taiLai) {
+  if (!dsNV || taiLai) { if (!dsNV) khung('<p>Đang mở danh sách…</p>'); const k = await api('staff', {pin}); if (location.hash !== '#quan-tri' || muc !== 'nv' || !$('#khung')) return; if (!k.ok) return khung(loi(k.error)); dsNV = k.staff }
+  const f = docFile;
+  khung(`<div class="so"><div><b>${so(dsNV.length)}</b>nhân viên được chấm điểm</div></div>
+   <div class="onv"><h3>Tải danh sách từ file</h3><p class="nho">File Excel hoặc CSV, có cột <b>Mã NV</b> (hoặc <b>User</b>) và cột <b>Họ tên</b> (hoặc <b>Name</b>).</p>
+    ${f ? `<div class="docf"><b>${esc(f.ten)}</b><p>Đọc được <b>${so(f.rows.length)}</b> nhân viên từ cột “${esc(f.cotMa)}” và “${esc(f.cotTen)}”.${f.trung ? ` ${so(f.trung)} mã trùng, giữ dòng cuối.` : ''}${f.bo ? ` Bỏ qua ${so(f.bo)} dòng thiếu mã hoặc họ tên.` : ''}</p><ul>${f.rows.slice(0, 3).map(r => `<li>${esc(r.code)} · ${esc(r.name)}</li>`).join('')}${f.rows.length > 3 ? '<li>…</li>' : ''}</ul>
+      <div class="hang2">${dsNV.length ? '<button class="btn" data-ghinv="them">Thêm vào danh sách</button><button class="btn phu" data-ghinv="thay">Thay toàn bộ</button>' : '<button class="btn" data-ghinv="thay">Lưu danh sách</button>'}<button class="link" data-bofile>Hủy</button></div></div>` : '<label class="btn phu chonf">Chọn file<input type="file" id="fnv" accept=".xlsx,.xls,.csv"></label>'}<div id="loi"></div></div>
+   <form class="onv" id="fthem"><h3>Nhập thủ công</h3><div class="hai2"><label>Mã nhân viên<input class="o" id="n-ma" maxlength="40" autocomplete="off" required></label><label>Họ và tên<input class="o" id="n-ten" maxlength="120" autocomplete="off" required></label><button class="btn">Thêm</button></div><div id="loi2"></div></form>
+   ${dsNV.length ? `<div class="onv"><label class="nhan" for="timnv" style="margin-top:0">Tìm trong danh sách</label><input class="o" id="timnv" placeholder="Mã hoặc họ tên" value="${esc(timNV)}"><ul class="hangbao dsnv" id="kqnv"></ul></div>` : ''}`);
+  if ($('#timnv')) { veTim(); $('#timnv').oninput = e => { timNV = e.target.value; veTim() } }
+  if ($('#fnv')) $('#fnv').onchange = async e => {
+    const t = e.target.files[0]; if (!t) return; $('.chonf').firstChild.textContent = 'Đang đọc…';
+    let k = null, hong = false; try { k = await docDanhSach(t) } catch { hong = true }
+    if (muc !== 'nv' || !$('#khung')) return;
+    if (k?.rows.length) { docFile = k; return mucNV() }
+    mucNV().then(() => $('#loi').innerHTML = `<p class="loi" role="alert">${hong ? 'Không đọc được file này. Hãy lưu lại dạng .xlsx rồi thử lại.' : k ? LOI.rows : 'Không tìm thấy cột Mã NV (hoặc User) và cột Họ tên (hoặc Name). Kiểm tra lại dòng tiêu đề.'}</p>`);
+  };
+  $('#fthem').onsubmit = async e => {
+    e.preventDefault(); const code = $('#n-ma').value.trim(), name = $('#n-ten').value.trim(), b = $('#fthem .btn'); if (b.disabled) return; b.disabled = true; b.textContent = 'Đang lưu…';
+    const cu = dsNV.some(x => khoaNV(x.code) === khoaNV(code)), k = await api('saveStaff', {pin, mode: 'them', rows: [[code, name]]});
+    if (!$('#fthem')) return; if (!k.ok) { b.disabled = false; b.textContent = 'Thêm'; $('#loi2').innerHTML = loi(k.error); return }
+    dsNV = k.staff; nhac(cu ? 'Đã cập nhật họ tên' : 'Đã thêm nhân viên'); await mucNV(); $('#n-ma').focus();
+  };
+}
+function veTim() {
+  const q = gon(timNV), ds = q ? dsNV.filter(x => gon(x.code).includes(q) || gon(x.name).includes(q)) : dsNV;
+  $('#kqnv').innerHTML = ds.slice(0, 30).map(x => `<li><div><b>${esc(x.name)}</b><small>${esc(x.code)}</small></div><button class="link" data-xoanv="${esc(x.code)}" style="color:var(--son)">Xóa</button></li>`).join('') + (ds.length > 30 ? `<li><small>Còn ${so(ds.length - 30)} người nữa, gõ để tìm.</small></li>` : ds.length ? '' : '<li><small>Không tìm thấy.</small></li>');
+}
+async function ghiNV(t, mode) {
+  if (mode === 'thay' && dsNV.length && !await xacNhan('Thay toàn bộ danh sách?', `Danh sách ${so(dsNV.length)} người hiện tại được thay bằng ${so(docFile.rows.length)} người trong file. Điểm đã chấm vẫn giữ nguyên.`, 'Thay', 'Hủy')) return;
+  t.disabled = true; t.textContent = 'Đang lưu…';
+  const k = await api('saveStaff', {pin, mode, rows: docFile.rows.map(r => [r.code, r.name])});
+  if (muc !== 'nv' || !$('#khung')) return; if (!k.ok) { await mucNV(); $('#loi').innerHTML = loi(k.error); return }
+  dsNV = k.staff; docFile = null; nhac('Đã lưu danh sách nhân viên'); mucNV();
+}
+
 // Mã QR
 function mucQR() {
-  khung(`<div class="khongin"><p><b>Quét một mã là chấm được cả ${QT.config.items.length} tiết mục.</b></p>${THU ? '<p><b>Mã xem thử, chưa dùng để in.</b></p>' : '<p><button class="btn" data-in>In mã QR</button></p>'}</div>
+  khung(`<div class="khongin"><p><b>Quét một mã là chấm được cả ${QT.config.items.length} tiết mục.</b> Người chấm quét rồi nhập mã nhân viên.</p>${THU ? '<p><b>Mã xem thử, chưa dùng để in.</b></p>' : '<p><button class="btn" data-in>In mã QR</button></p>'}</div>
    <div class="qr" id="qrchung"><div class="the"><div class="t"><img src="logo-dmx.png" alt="DMX"></div><h3>${esc(S.cfg.title)}</h3><div class="dv">Chấm điểm tiết mục văn nghệ</div>${maQR(link())}${THU ? '' : '<button class="link khongin" data-png>Tải ảnh mã QR</button>'}<div class="c">Mở Camera quét để chấm điểm</div></div></div>`);
 }
 
@@ -298,7 +322,7 @@ function mucCD() {
   $('#fcd').oninput = e => { const k = e.target.id.slice(2); if (k in cd) { cd[k] = e.target.value; banSua = true } };
   $('#fcd').onsubmit = e => { e.preventDefault(); luu('saveSettings', {settings: cd}, () => { cd = null; apDung(); veQT() }) };
 }
-const boSua = () => { banSua = false; sua = cd = null };
+const boSua = () => { banSua = false; sua = cd = docFile = null };
 const roiDi = async () => !banSua || await xacNhan('Bỏ thay đổi chưa lưu?', '', 'Bỏ thay đổi', 'Ở lại');
 addEventListener('beforeunload', e => { if (banSua) e.preventDefault() });
 
@@ -318,6 +342,7 @@ function taiPNG() {
 }
 
 /* ---------- Điều hướng ---------- */
+document.addEventListener('submit', e => { if (e.target.id === 'fdn') { e.preventDefault(); dangNhap($('#ma').value.trim()) } });
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
   if (t.id === 'nutbtc') { if (location.hash === '#quan-tri') veDau(); else location.hash = 'quan-tri' }
@@ -326,19 +351,18 @@ document.addEventListener('click', async ev => {
   else if ('anh' in d) phongTo(dangXem.photos, Number(d.anh));
   else if ('them' in d) { const p = t.previousElementSibling; t.textContent = p.classList.toggle('gon') ? 'Xem thêm' : 'Thu gọn' }
   else if ('xem' in d) { const b = S.cfg.items.find(p => p.id === d.xem); if (b) cuaTM(b) }
-  else if ('diem' in d) chonDiem(Number(d.diem));
-  else if ('xn' in d) xacNhanDiem();
-  else if ('dn' in d) {
-    cho = hoi.contains(t) && dangXem ? dangXem.id : null;
-    if (!THU) return dangNhapGoogle();
-    moCua(`<h3>Chọn tài khoản</h3><p class="nho">Mô phỏng cho bản xem thử. Bản chính thức hiện các tài khoản Google đang có trên máy.</p>${['Nguyễn Văn Mẫu', 'Trần Thị Mẫu'].map((n, i) => `<button type="button" class="tk" data-vaothu="mau${i + 1}@gmail.com"><i>${n[0]}</i><span><b>${n}</b>mau${i + 1}@gmail.com</span></button>`).join('')}`);
-  }
-  else if ('vaothu' in d) { hoi.close(); S.session = d.vaothu; const k = await api('boot'); S.user = k.user; nhanDiem(k); ve(); moLai() }
+  else if ('diem' in d) { const id = t.closest('[data-li]').dataset.li; S.chon[id] = Number(d.diem); delete S.loi[id]; capNhat(id); $(`[data-li="${id}"] [data-diem="${d.diem}"]`).focus({preventScroll: true}); $(`[data-li="${id}"] .od`).scrollIntoView({block: 'nearest', behavior: 'smooth'}) }
+  else if ('xn' in d) xacNhanDiem(t.closest('[data-li]').dataset.li);
+  else if ('doima' in d) { ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; ve(); $('#ma').focus() }
+  else if ('taiph' in d) taiPH(t);
+  else if ('ghinv' in d) ghiNV(t, d.ghinv);
+  else if ('bofile' in d) { docFile = null; mucNV() }
+  else if ('xoanv' in d) { const x = dsNV.find(p => p.code === d.xoanv); if (!x || !await xacNhan(`Xóa ${esc(x.name)}?`, `Mã ${esc(x.code)} sẽ không đăng nhập được nữa.`, 'Xóa', 'Giữ lại')) return; t.disabled = true; const k = await api('deleteStaff', {pin, code: x.code}); if (!k.ok) { t.disabled = false; return nhac('Chưa xóa được, thử lại nhé') } dsNV = k.staff; nhac('Đã xóa'); if (muc === 'nv') mucNV() }
   else if ('muc' in d) { if (d.muc !== muc || sua) { if (!await roiDi()) return; boSua(); muc = d.muc; veQT() } }
   else if ('sua' in d) { sua = d.sua ? chepSau(QT.items.find(p => p.id === d.sua)) : {id: '', name: '', unit: '', content: '', photos: [], show: true}; suaTM(); veDau() }
   else if ('huy' in d) { if (await roiDi()) { boSua(); mucTM(); veDau() } }
   else if ('xoabao' in d) { if (await xacNhan(`Xóa ${esc(sua.name)}?`, 'Ảnh và nội dung của tiết mục này sẽ mất. Tiết mục đã có người chấm thì chỉ bị ẩn.', 'Xóa', 'Giữ lại')) luu('deleteItem', {id: sua.id}, () => { sua = null; veQT(); veDau() }) }
-  else if ('thu' in d) cuaTM(sua, true);
+  else if ('thu' in d) cuaTM(sua);
   else if ('bia' in d) { sua.photos.unshift(...sua.photos.splice(d.bia, 1)); banSua = true; veKho() }
   else if ('xoa' in d) { sua.photos.splice(d.xoa, 1); banSua = true; veKho() }
   else if ('cong2' in d) {
