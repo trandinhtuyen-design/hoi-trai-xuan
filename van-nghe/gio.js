@@ -67,7 +67,7 @@ window.canhXuan = canh => {
       vec4 c=texture(T,uv); vec2 p=vec2((q.x-C.x)/C.y,(q.y-C.z)/C.w); vec3 l=vec3(0.);
       for(int i=0;i<4;i++){ vec2 d=(p-V[i].xy)/vec2(105.,150.),f=(p-vec2(V[i].x,706.))/vec2(150.,20.); float w=dot(d,d); l+=V[i+4]*(p.y<690.?exp(-w):.45*exp(-dot(f,f))); }
       vec3 k=mix(c.rgb,vec3(dot(c.rgb,vec3(.35,.5,.15))),.25)*l*.55; float g=dot(c.rgb,vec3(.3,.55,.15));
-      float mr=mix(92.,136.,smoothstep(400.,560.,p.y)),trong=smoothstep(mr,mr-10.,abs(p.x-1000.))*smoothstep(350.,400.,p.y)*smoothstep(692.,684.,p.y),h=hs(floor(p/vec2(17.,13.))),tw=pow(.5+.5*sin(t*(1.1+h*1.5)+h*40.),3.);
+      float vo=max(452.-p.y,0.)/90.,mr=157.*sqrt(max(1.-vo*vo,0.)),trong=smoothstep(mr,mr-10.,abs(p.x-1000.))*smoothstep(362.,372.,p.y)*smoothstep(692.,684.,p.y),h=hs(floor(p/vec2(17.,13.))),tw=pow(.5+.5*sin(t*(1.1+h*1.5)+h*40.),3.);
       float dn=max(g-dot(textureLod(T,uv,3.5).rgb,vec3(.3,.55,.15)),0.); k+=trong*smoothstep(.06,.34,dn)*vec3(1.,.80,.46)*tw*1.1;                                           // từng tim đèn trong rèm tỏ mờ lệch nhịp
       vec2 e=smoothstep(vec2(520.,300.),vec2(680.,430.),p)*smoothstep(vec2(1480.,745.),vec2(1320.,718.),p); o=vec4(max(k,0.)*e.x*e.y*c.a*A,0.);
     }else if(K>6.5){                                       // tiêu đề bằng kính lỏng: bẻ cong cảnh phía sau. T: pháp tuyến, độ dày, nét chữ; N: ảnh cảnh vừa vẽ
