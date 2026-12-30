@@ -1,5 +1,5 @@
 // Đêm hội trại chuyển động: trời sao trôi chậm, mây mỏng, lửa trại cháy có tàn lửa bay.
-// Sân khấu nhạc ngoài trời đứng yên; màn LED đổi màu, đèn chiếu màu và hai đèn spotlight quét qua lại; lồng đèn có ngọn lửa bên trong.
+// Sân khấu gỗ mộc đứng yên, từ ảnh chụp; hai đèn chiếu cũ trên xà quét chậm, sáng thật trên phên tre và sàn gỗ; bóng đèn dây ấm, lồng đèn có ngọn lửa bên trong.
 // Chữ DMX khối 3D bằng kính dựng sẵn thành 9 lớp ánh sáng, cộng theo màu đèn đang chiếu.
 // Vẽ bằng WebGL trên một canvas; tự dừng khi cuộn khỏi banner hoặc khi máy bật "giảm chuyển động".
 const PB = new URL(document.currentScript.src).search; // số phiên bản, để ảnh và mã luôn cùng một bản
@@ -8,12 +8,12 @@ window.canhXuan = canh => {
   // Hai bố cục: máy tính và điện thoại. Tọa độ tính theo tỷ lệ của ảnh; r = cao / rộng
   // day: dây đèn, san: [mép trái, mép trên, tỷ lệ] của ảnh sân khấu, ld: lồng đèn dưới cỏ, dau: đèn dầu trong lều
   const CANH = {
-    rong: {anh: 'canh-rong', r: .47, lua: [.182, .918, .050, .30], lt: [.1825, .915, .166], trang: [.715, .088, .034], san: [360 / 1600, 205 / 752, 0.63934 / 1600],
-      ld: [[1402 / 1600, 668 / 752, .0235], [1217 / 1600, 708 / 752, .0195], [1465 / 1600, 708 / 752, .021]], dau: [[.0488, .725], [.2006, .725], [.8075, .727], [.953, .726]],
-      day: [[0.0069,0.5093],[0.0275,0.496],[0.0481,0.4787],[0.0769,0.4867],[0.0944,0.508],[0.1138,0.5279],[0.1388,0.5439],[0.1631,0.5505],[0.1806,0.5492],[0.1975,0.5399],[0.2213,0.5439],[0.2369,0.5585],[0.2494,0.5678],[0.26,0.5705],[0.2712,0.5718],[0.2869,0.5665],[0.2956,0.5652],[0.3044,0.5545],[0.3156,0.5426],[0.6906,0.5585],[0.7013,0.5678],[0.7156,0.5745],[0.7306,0.5771],[0.7462,0.5745],[0.7581,0.5691],[0.7725,0.5585],[0.7863,0.5439],[0.8094,0.5412],[0.8263,0.5519],[0.8431,0.5545],[0.8712,0.5452],[0.8956,0.5279],[0.9113,0.512],[0.9269,0.4934],[0.9544,0.488],[0.9769,0.5053],[0.9925,0.5133]]},
-    dt: {anh: 'canh-dt', r: 1049 / 1262, lua: [.168, .902, .070, .215], lt: [.1685, .897, .208], trang: [.655, .055, .046], san: [180 / 1262, 402 / 1049, 0.65574 / 1262],
-      ld: [[1124 / 1262, 896 / 1049, .0295], [938 / 1262, 930 / 1049, .0255], [1186 / 1262, 933 / 1049, .027]], dau: [[.0959, .7005], [.896, .7005]],
-      day: [[0.0,0.571],[0.0293,0.5663],[0.0547,0.5539],[0.08,0.5386],[0.1149,0.5386],[0.1331,0.5529],[0.1537,0.5653],[0.1727,0.5739],[0.191,0.5796],[0.2068,0.5815],[0.2219,0.5825],[0.2401,0.5796],[0.2599,0.5729],[0.7536,0.5815],[0.7726,0.5825],[0.7932,0.5796],[0.8114,0.5739],[0.836,0.5634],[0.8574,0.551],[0.8772,0.5377],[0.9113,0.5357],[0.9358,0.55],[0.9572,0.5596],[0.9826,0.5672]]}
+    rong: {anh: 'canh-rong', r: .47, lua: [0.2361, 0.9019, 0.036, 0.21], lt: [0.2361, 0.8939, 0.098], trang: [.715, .088, .034], san: [0.05800, 0.07394, .52 / 1600],
+      ld: [[0.8461,0.8837,0.0202],[0.8721,0.9424,0.0218],[0.8991,0.9113,0.0218]], dau: [[0.2085,0.6659],[0.7918,0.6659]],
+      day: [[0.1688,0.3761],[0.1831,0.4003],[0.2065,0.4252],[0.2335,0.4314],[0.2663,0.419],[0.3034,0.383],[0.6986,0.3851],[0.7333,0.4197],[0.7655,0.4314],[0.7938,0.4266],[0.8182,0.4024],[0.8341,0.3761]]},
+    dt: {anh: 'canh-dt', r: 1049 / 1262, lua: [0.1654, 0.8683, 0.046, 0.165], lt: [0.1654, 0.8603, 0.122], trang: [.655, .055, .046], san: [-0.06038, 0.24557, .52 / 1262],
+      ld: [[0.8902,0.8518,0.0255],[0.9232,0.894,0.0276],[0.9574,0.8716,0.0276]], dau: [[0.1304,0.6699],[0.87,0.6699]],
+      day: [[0.0801,0.4622],[0.0983,0.4795],[0.1279,0.4974],[0.1621,0.5018],[0.2037,0.4929],[0.2507,0.4671],[0.7518,0.4686],[0.7958,0.4934],[0.8366,0.5018],[0.8725,0.4984],[0.9034,0.481],[0.9236,0.4622]]}
   };
   const mq = matchMedia('(max-width:640px)');
   const gl = cv.getContext('webgl2', {premultipliedAlpha: true, antialias: true, powerPreference: 'low-power'});
@@ -43,7 +43,7 @@ window.canhXuan = canh => {
       vec2 w=(v+vec2(.5,.95)+vec2(.30+.05*sin(t*.011),.26))/vec2(1.62,1.08);
       vec3 b=textureLod(T,w,4.5).rgb,h=max(texture(T,w,-.4).rgb-b*.9,0.);
       float l=.45+1.0*nz(w*vec2(150.,100.)+t*.32);          // từng vì sao tỏ mờ lệch nhịp nhau
-      vec3 c=b*vec3(.52,.68,.92)+h*l*1.4; float y=q.y/R.x; c+=vec3(.012,.035,.10)*smoothstep(.0,.30,y);
+      vec3 c=b*vec3(.52,.68,.92)+h*l*1.4; float y=q.y/R.x; c+=vec3(.012,.035,.10)*smoothstep(.0,.30,y); c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.30)*vec3(.80,.82,.78);
       o=vec4(c,1.);
     }else if(K<2.5){                                       // cảnh trại, trời để trong suốt
       vec2 p=uv; float r=R.y/R.x; 
@@ -52,16 +52,21 @@ window.canhXuan = canh => {
       vec2 th=vec2((uv.x-L.x)/L.z,(uv.y-L.y+.012)/.055); float hg=exp(-dot(th,th)*.9)*smoothstep(.30,.75,c.r-c.b); // than hồng thở chậm theo từng vùng
       c.rgb*=1.+hg*(.85*nz(vec2(uv.x*150.,uv.y*110.)+t*vec2(.25,.55))-.22+.30*(B-.5));
       o=vec4(min(c.rgb,1.)*1.,c.a);
+    }else if(K>10.5){                                      // bóng của chữ đổ xuống sàn gỗ, lấy từ bản dựng 3D
+      float s=texture(T,(vec2(2.,2.)+clamp(uv,.003,.997))/vec2(4.,3.)).g*A; o=vec4(vec3(.17,.065,.012)*s,s);
     }else if(K>9.5){                                       // chữ DMX khối 3D: cộng 9 lớp ánh sáng dựng sẵn, V: màu và độ sáng từng lớp; ô 9 là nét chữ
       vec3 c=vec3(0.); vec2 z=clamp(uv,.003,.997);
       for(int i=0;i<9;i++){ vec3 m=texture(T,(vec2(float(i%4),float(i/4))+z)/vec2(4.,3.),-.5).rgb; c+=m*m*V[i]; }
-      float a=smoothstep(.04,.96,texture(T,(vec2(1.,2.)+z)/vec2(4.,3.),-.5).g); c=c*(1.+c*.30)/(1.+c); c=pow(min(c*1.12,1.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.45);
-      float e=smoothstep(.10,.42,uv.y)*smoothstep(.47,.44,uv.y+.018*sin(uv.x*22.)),g=uv.x*2.67+uv.y*.6,w=mod(t*.75,7.)-1.; // bóng loáng nửa trên và vệt sáng chất lỏng lướt qua mặt kính
-      c+=a*vec3(1.,.98,.88)*(.13*e+.42*exp(-pow((g-w)*4.2,2.))+.24*exp(-pow((g-w-.34)*11.,2.))); o=vec4(min(c,1.),a)*A;
-    }else if(K>8.5){                                       // màn LED: xoay sắc màu trên chính ảnh sân khấu, đèn trắng và khung giữ nguyên
-      vec4 c=texture(T,uv); float x=(q.x-C.x)/C.y,y=(q.y-C.z)/C.y,a=t*.22+.9*sin(x*3.+t*.3)+.5*sin(y*5.-t*.23),s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
-      vec3 k=vec3(.57735),h=c.rgb*cos(a)+cross(k,c.rgb)*sin(a)+k*dot(k,c.rgb)*(1.-cos(a));
-      h=max(h,0.)*(.80+.55*smoothstep(.25,.85,fb(vec2(x*3.-t*.12,y*4.+t*.09)))); o=vec4(min(h,1.),1.)*smoothstep(.06,.24,s)*c.a*A;
+      float a=smoothstep(.04,.96,texture(T,(vec2(1.,2.)+z)/vec2(4.,3.),-.5).g); c=c*(1.+c*.30)/(1.+c); c=pow(min(c*1.12,1.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35);
+      vec3 y0=texture(T,z/vec2(4.,3.),-.5).rgb; float loi=smoothstep(.10,.34,y0.r-y0.b*1.15);                    // lõi vàng; phần còn lại là vỏ kính trong, nhìn xuyên thấy phên tre phía sau
+      vec2 m0=(vec2(1.,2.)+z)/vec2(4.,3.),h=vec2(5./3600.,5./1014.); vec2 n=vec2(textureLod(T,m0-vec2(h.x,0.),2.).g-textureLod(T,m0+vec2(h.x,0.),2.).g,textureLod(T,m0-vec2(0.,h.y),2.).g-textureLod(T,m0+vec2(0.,h.y),2.).g);
+      float l=length(n),vm=a*smoothstep(.12,.55,l),sg=dot(n/max(l,.001),normalize(vec2(.45,.89)));             // viền kính bắt sáng: trên trái rõ, dưới phải nhẹ
+      c+=vm*vec3(1.,.93,.78)*(.62*pow(max(-sg,0.),2.)+.30*pow(max(sg,0.),3.)+.10); c*=mix(.80,1.,max(loi,vm)); float al=a*mix(.34,1.,loi);
+      float g=uv.x*2.67+uv.y*.6,w=mod(t*.55,8.)-1.; c+=a*vec3(1.,.90,.70)*(.24*exp(-pow((g-w)*3.6,2.))+.20*exp(-pow((g-w-.36)*10.,2.))); o=vec4(min(c,1.)*smoothstep(0.,.35,a),al)*A; // vệt sáng lướt chậm trên mặt kính
+    }else if(K>8.5){                                       // hai vũng sáng đèn chiếu: nhân với chính vân gỗ, tre, vải nên trông như ánh sáng thật. V[0,1]: tâm, V[2,3]: màu
+      vec4 c=texture(T,uv); vec2 p=(q-C.xz)/C.y; vec3 l=vec3(0.);
+      for(int i=0;i<2;i++){ vec2 d=(p-V[i].xy)/vec2(205.,235.),f=(p-vec2(V[i].x*1.12-163.,852.))/vec2(290.,34.); float w=dot(d,d); l+=V[i+2]*(p.y<826.?1.15*exp(-w*w*.9)+.35*exp(-w*.55):.62*exp(-dot(f,f))); }
+      vec2 e=smoothstep(vec2(800.,470.),vec2(930.,650.),p)*smoothstep(vec2(1920.,885.),vec2(1790.,868.),p); vec3 k=mix(c.rgb,vec3(dot(c.rgb,vec3(.35,.5,.15))),.45); o=vec4(k*l*1.25*e.x*e.y*A,0.);
     }else if(K>6.5){                                       // tiêu đề bằng kính lỏng: bẻ cong cảnh phía sau. T: pháp tuyến, độ dày, nét chữ; N: ảnh cảnh vừa vẽ
       vec4 m=texture(T,uv); if(m.a<.004) discard; vec2 n=(m.xy*255.-128.)/127.; float d=m.z,e=1.-d; vec2 p=vec2(uv.x,1.-uv.y),k=vec2(C.y/C.x,1.)*n*vec2(1.,-1.);
       vec3 r=vec3(textureLod(N,p-k*.34,.8).r,textureLod(N,p-k*.40,.8).g,textureLod(N,p-k*.46,.8).b);        // cảnh phía sau bị bẻ cong, ba màu lệch nhau như lăng kính
@@ -124,6 +129,9 @@ window.canhXuan = canh => {
   /* ---------- Màu đèn: đổi màu êm, mỗi bóng lệch nhau ---------- */
   const MAU = [[1, .80, .46], [1, .60, .10], [1, .20, .16], [1, .26, .62], [.66, .36, 1], [.22, .66, 1], [.24, 1, .62], [1, .86, .20]];
   const mauDen = v => { v = ((v % 8) + 8) % 8; const i = Math.floor(v), f = v - i, u = Math.min(1, Math.max(0, (f - .45) / .55)), k = u * u * (3 - 2 * u), a = MAU[i], b = MAU[(i + 1) % 8]; return [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * k) };
+
+  const tron = (B, v) => { const n = B.length; v = ((v % n) + n) % n; const i = Math.floor(v), f = v - i, k = f * f * (3 - 2 * f), a = B[i], b = B[(i + 1) % n]; return [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * k) };
+  const mauGel = v => tron([[1, .86, .62], [1, .70, .42], [1, .66, .58], [.90, .88, 1]], v), mauAm = v => tron([[1, .70, .34], [1, .56, .20], [1, .80, .50], [1, .50, .30]], v); // kính lọc đèn sân khấu cũ; bóng dây tóc
 
   /* ---------- Tiêu đề kính lỏng ---------- */
   const ten = canh.querySelector('h1'); let chuK = null, dangChu = false, choChu = false;
@@ -196,8 +204,8 @@ window.canhXuan = canh => {
   const MAY = [['m1', .62, .10, .10, 5], ['m3', .50, .19, .62, 3.4], ['m1', .74, .02, .75, 2.6]]; // mây đêm mỏng, trôi rất chậm
   const TAN = Array.from({length: 46}, (_, i) => ({p: ng(i, 1), x: ng(i, 2) * 2 - 1, v: .085 + ng(i, 3) * .10, s: .5 + ng(i, 4) * .9, l: ng(i, 5) * 6.3, c: .55 + ng(i, 6) * .75})); // tàn lửa
   const HOA = Array.from({length: 9}, (_, i) => ({p: (i * .377) % 1, y: (i * .618) % 1, s: .7 + (i % 4) * .18, v: .022 + (i % 5) * .005, k: i % 2 ? 'pv' : 'ph'}));
-  const DO = [1.006, 2.952, 0.364, 0.605, 0.565, 0.427, 0.393, 0.692, 0.399]; // độ sáng gốc của từng lớp trong dmx-kinh.webp
-  const DEM = [.76, .70, .86, 1], AM = [.66, .50, .46, 1];
+  const DO = [0.554, 0.343, 0.126, 0.551, 0.537, 0.469, 0.49, 0.49, 0.494]; // độ sáng gốc của từng lớp trong dmx-kinh.webp
+  const DEM = [.66, .58, .64, 1], AM = [.62, .47, .43, 1];
 
   function khung(gio) {
     const t = (gio - t0) / 1000 + 30, hep = mq.matches, c = CANH[hep ? 'dt' : 'rong'], ih = W * c.r, oy = H - ih; // luôn hiện trọn chiều ngang
@@ -209,32 +217,26 @@ window.canhXuan = canh => {
     for (const [n, w, y, x, v] of MAY) { const cw = W * w * (hep ? 1.5 : 1), full = W + cw; ve(anh[n], ((x * full + t * v * W / 1100) % full) - cw, W * y * (hep ? 1.5 : 1), cw, cw * anh[n].r * .55, {mo: .17, mau: [.34, .43, .72, 1]}) }
     ve(anh[hep ? 'dt' : 'rong'], 0, oy, W, ih, {k: 2});
     cong();
-    const [sx, sy, sz] = c.san, SX = x => (sx + x * sz) * W, SY = y => Y(sy) + y * sz * W, S = v => v * sz * W, nen = mauDen(t * .14); // toạ độ theo ảnh sân khấu gốc 1376 x 768
-    { const x0 = sx + 300 * sz, w = 780 * sz, y0 = sy + 248 * sz / c.r, h = 376 * sz / c.r; thuong(); ve(anh[hep ? 'dt' : 'rong'], X(x0), Y(y0), W * w, ih * h, {uv: [x0, y0, w, h], k: 9, mau: [SX(688), S(744), SY(410), 0]}); cong() }
-    ve(anh.quang, SX(40), SY(60), S(1296), S(760), {mo: .13 + .04 * Math.sin(t * .9), mau: [...nen, 1]});
-    ve(anh.quang, SX(60), SY(668), S(1256), S(130), {mo: .20, mau: [...nen, 1]}); // ánh màu hắt xuống cỏ
-    for (const [i, x] of [330, 688, 1046].entries()) ve(anh.quang, SX(x) - S(330), SY(616), S(660), S(25), {mo: .75, mau: [...mauDen(t * .3 + i * 1.3), 1]}); // dải LED mép sân khấu
-    const tia = (x, y, tx, ty, rong, m, mo, dai = 1.45) => { const dx = SX(tx) - SX(x), dy = SY(ty) - SY(y), h = Math.hypot(dx, dy) * dai, w = h * rong; ve(null, SX(x) - w / 2, SY(y) - h, w, h, {k: 3, piv: [.5, 1], rot: Math.atan2(dx, -dy), mo, mau: [...m, 1]}) };
-    const den1 = (x, y, z, m, a) => { ve(anh.quang, SX(x) - S(z * 3), SY(y) - S(z * 3), S(z * 6), S(z * 6), {mo: .25 + .55 * a, mau: [...m, 1]}); ve(anh.tim, SX(x) - S(z * .55), SY(y) - S(z * .55), S(z * 1.1), S(z * 1.1), {mo: .4 + .6 * a}) };
-    for (const [i, x] of [115, 260, 1115, 1259].entries()) { const m = mauDen(t * .16 + i * 2.1), g = (i < 2 ? -.16 : .16) + .34 * Math.sin(t * .34 + i * 1.7); tia(x, 74, x + 420 * Math.sin(g), 74 - 420 * Math.cos(g), .62, m, .50 + .12 * Math.sin(t * .8 + i)); den1(x, 72, 15, m, .8) } // bốn đèn trên đỉnh tháp quét lên trời
-    for (const [i, x] of [419, 481, 538, 596, 652, 727, 782, 842, 900, 960].entries()) { // dàn đèn màu dưới mái, từng cặp đối xứng đảo qua lại
-      const k = i < 5 ? i : 9 - i, d = i < 5 ? 1 : -1, m = mauDen(t * .26 + k * 1.35), a = .5 + .5 * Math.sin(t * 1.15 - k * 1.1); if (k % 2 === 0) tia(x, 244, x + d * (90 + 210 * Math.sin(t * .55 + k * .55)), 600, .42, m, .26 + .30 * a); den1(x, 243, 13, m, a) }
-    for (const [i, x] of [458, 510, 556, 608, 654, 724, 770, 822, 869, 921].entries()) den1(x, 270, 8, mauDen(t * .26 + 4 + (i < 5 ? i : 9 - i) * .8), .5 + .5 * Math.sin(t * 1.5 + i * 2));
-    const spot = [0, 1].map(i => Math.sin(t * .62 + i * 2.5) * .78 + .22 * Math.sin(t * .37 + i)); // hai đèn spotlight quét qua lại, -1 là mép trái, 1 là mép phải
-    for (const [i, v] of spot.entries()) { const px = 688 + v * 330; ve(anh.quang, SX(px) - S(125), SY(594) - S(24), S(250), S(48), {mo: .80, mau: [1, .97, .88, 1]}); tia([556, 822][i], 262, px, 596, .30, [1, .96, .86], .84, 1.45) }
-    { // chữ DMX đứng ngay mép trước sân khấu: ánh màn LED xuyên qua kính, đèn spotlight lướt trên mặt
-      const xoay = (m, x) => { const a = t * .22 + .9 * Math.sin((x - .5) * 3 + t * .3), co = Math.cos(a), si = Math.sin(a) * .57735, tb = (m[0] + m[1] + m[2]) / 3 * (1 - co); return [m[0] * co + (m[2] - m[1]) * si + tb, m[1] * co + (m[0] - m[2]) * si + tb, m[2] * co + (m[1] - m[0]) * si + tb].map(v => Math.max(0, v)) };
-      const V = []; V.push([1, .98, .94].map(v => v * 1.0), [1, 1, 1].map(v => v * (.105 + .02 * Math.sin(t * .8)))); for (const [m, x] of [[[.05, .28, 1], .17], [[.30, .20, 1], .5], [[.75, .14, .8], .83]]) V.push(xoay(m, x).map(v => v * 2.6));
-      for (let i = 0; i < 4; i++) { const p = i / 1.5 - 1, b = spot.reduce((s, v) => s + Math.exp(-((p - v * 1.15) ** 2) * 5), 0), m = mauDen(t * .26 + i * 1.6); V.push([0, 1, 2].map(j => (.20 * m[j] + 1.7 * b * [1, .96, .86][j]))) }
-      gl.uniform3fv(u.V, V.flatMap((v, i) => v.map(z => z * DO[i]))); const w = S(760); thuong();
-      ve(anh.dmx, SX(688) - w / 2, SY(607) - w * .375 * .836, w, w * .375, {k: 10}); cong();
+    const [sx, sy, sz] = c.san, SX = x => (sx + x * sz) * W, SY = y => Y(sy) + y * sz * W, S = v => v * sz * W; // toạ độ theo ảnh chụp gốc 2720 x 1536
+    const spot = [Math.sin(t * .42) * .80 + .20 * Math.sin(t * .27), Math.sin(t * .42 + 2.4) * .80 + .20 * Math.sin(t * .31 + 1)], gel = [mauGel(t * .10), mauGel(t * .10 + 1.7)]; // hai đèn chiếu quét qua lại, đổi kính lọc màu rất chậm
+    { const x0 = sx + 800 * sz, w = 1120 * sz, y0 = sy + 470 * sz / c.r, h = 415 * sz / c.r;
+      gl.uniform3fv(u.V, [...spot.flatMap(v => [1360 + v * 300, 640, 0]), ...gel.flat(), ...Array(15).fill(0)]); ve(anh[hep ? 'dt' : 'rong'], X(x0), Y(y0), W * w, ih * h, {uv: [x0, y0, w, h], k: 9, mau: [SX(0), S(1), SY(0), 0]}) }
+    for (const [i, v] of spot.entries()) { // tia sáng mờ trong khói lửa trại và mặt kính của đèn
+      const x = [1046, 1676][i], tx = 1360 + v * 300, dx = SX(tx) - SX(x), dy = SY(850) - SY(452), h = Math.hypot(dx, dy) * 1.5, w = h * .42, m = gel[i];
+      ve(null, SX(x) - w / 2, SY(452) - h, w, h, {k: 3, piv: [.5, 1], rot: Math.atan2(dx, -dy), mo: .20, mau: [...m, 1]});
+      ve(anh.quang, SX(x) - S(62), SY(452) - S(62), S(124), S(124), {mo: .55, mau: [...m, 1]}); ve(anh.tim, SX(x + v * 7) - S(15), SY(455) - S(11), S(30), S(22), {mo: .9}) }
+    { // chữ DMX đứng trên sàn gỗ: ánh bóng dây, lửa trại bập bùng, trời đêm và hai đèn chiếu cộng lại
+      const lua = .5 + .25 * Math.sin(t * 2.3) + .15 * Math.sin(t * 3.7 + 1) + .1 * Math.sin(t * 6.1 + 2), V = [[1, 1, 1].map(v => v * 1.25), [1, 1, 1].map(v => v * (.75 + .55 * lua)), [.55, .75, 1.1]];
+      for (const [i, v] of spot.entries()) for (let k = -1; k < 2; k++) V.push(gel[i].map(z => z * 1.5 * Math.max(0, 1 - Math.abs(v * 1.1 - k))));
+      gl.uniform3fv(u.V, V.flatMap((v, i) => v.map(z => z * DO[i]))); const w = S(840), x = SX(1360) - w / 2, y = SY(864) - w * .375 * .836; thuong();
+      ve(anh.dmx, x, y, w, w * .375, {k: 11, mo: .85}); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong();
     }
     // từng bóng: thân bóng luôn hiện, tim đèn và quầng sáng tỏ mờ theo nhịp chậm 3 đến 5 giây, đổi màu dần
-    const bong = (x, y, z, m, a) => { const px = X(x), py = Y(y), f = z * (.55 + .12 * a); ve(anh.quang, px - z * 3.1, py - z * 3.1, z * 6.2, z * 6.2, {mo: .05 + .62 * a * a, mau: [...m, 1]}); ve(anh.quang, px - z * 1.25, py - z * 1.25, z * 2.5, z * 2.5, {mo: .22 + .78 * a, mau: [...m, 1]}); ve(anh.tim, px - f, py - f, f * 2, f * 2, {mo: .16 + .84 * a, mau: [.42 + .58 * m[0], .42 + .58 * m[1], .42 + .58 * m[2], 1]}) };
+    const bong = (x, y, z, m, a) => { const px = X(x), py = Y(y), f = z * (.55 + .12 * a); ve(anh.quang, px - z * 3.1, py - z * 3.1, z * 6.2, z * 6.2, {mo: .05 + .62 * a * a, mau: [...m, 1]}); ve(anh.quang, px - z * 1.25, py - z * 1.25, z * 2.5, z * 2.5, {mo: .22 + .78 * a, mau: [...m, 1]}); ve(anh.tim, px - f * .62, py - f, f * 1.24, f * 2.1, {mo: .10 + .75 * a, mau: [.42 + .58 * m[0], .42 + .58 * m[1], .42 + .58 * m[2], 1]}) };
     const nhip = v => { const s = .5 + .5 * Math.sin(v); return s * s * (3 - 2 * s) };
     const zd = W * (hep ? .0092 : .0062);
-    for (const [i, [x, y]] of c.day.entries()) bong(x, y, zd * (.92 + .16 * ng(i, 4)), mauDen(i * 1.62 + t * .20 + ng(i, 3) * .5), .10 + .90 * nhip(t * (1.35 + ng(i, 7) * .75) + ng(i, 8) * 6.3));
-    for (const [i, [x, y, r]] of c.ld.entries()) { const z = r * W, T = t + i * 2.3, b = .62 + .24 * Math.sin(T * 1.7) + .14 * Math.sin(T * 4.3 + 1) * Math.sin(T * 2.6); ve(null, X(x) - z, Y(y) - z * .95, z * 2, z * 1.9, {k: 5, mo: .72, mau: [1, 1, 1, i * 2.3 / 7]}); ve(anh.lua1, X(x) - z * 3.2, Y(y) - z * 2.6, z * 6.4, z * 6.4, {mo: .16 + .24 * b}) }
+    for (const [i, [x, y]] of c.day.entries()) bong(x, y, zd * (.92 + .16 * ng(i, 4)), mauAm(i * 1.62 + t * .16 + ng(i, 3) * .5), .22 + .78 * nhip(t * (1.35 + ng(i, 7) * .75) + ng(i, 8) * 6.3));
+    for (const [i, [x, y, r]] of c.ld.entries()) { const z = r * W, T = t + i * 2.3, b = .62 + .24 * Math.sin(T * 1.7) + .14 * Math.sin(T * 4.3 + 1) * Math.sin(T * 2.6); ve(null, X(x) - z, Y(y) - z * .95, z * 2, z * 1.9, {k: 5, mo: .42, mau: [1, 1, 1, i * 2.3 / 7]}); ve(anh.lua1, X(x) - z * 3.2, Y(y) - z * 2.6, z * 6.4, z * 6.4, {mo: .16 + .24 * b}) }
     for (const [i, [x, y]] of c.dau.entries()) { const b = nhip(t * 2.3 + i * 1.9) * .6 + nhip(t * 5.1 + i) * .4, z = W * (hep ? .10 : .066); ve(anh.lua1, X(x) - z / 2, Y(y) - z / 2, z, z, {mo: .16 + .34 * b}) }
     { const [x, y, w, h] = c.lua, b = .5 + .25 * Math.sin(t * 2.3) + .15 * Math.sin(t * 3.7 + 1) + .1 * Math.sin(t * 6.1 + 2), z = W * w * 7; ve(anh.lua1, X(x) - z / 2, Y(y - h * .42) - z / 2, z, z, {mo: .20 + .16 * b});
       { const fw = W * c.lt[2], fh = fw * 232 / 176, fx = X(c.lt[0]), fy = Y(c.lt[1]); thuong(); // hai lớp lửa lệch nhịp cho dày và không thấy lặp
