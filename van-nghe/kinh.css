@@ -80,4 +80,4 @@ a{color:var(--troi)}
 @media screen and (prefers-reduced-transparency:reduce){.to,.luot,.luoi li,dialog,#nhac{background:#2b1238!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @media print{.thu{display:none}.to{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 
-@media screen{.canh.chukinh h1{opacity:0}}
+@media screen{.canh.chukinh h1,.canh.logokinh .logo{opacity:0}}

@@ -56,17 +56,21 @@ window.canhXuan = canh => {
       vec4 m=texture(T,uv); if(m.a<.004) discard; vec2 n=(m.xy*255.-128.)/127.; float d=m.z,e=1.-d; vec2 p=vec2(uv.x,1.-uv.y),k=vec2(C.y/C.x,1.)*n*vec2(1.,-1.);
       vec3 r=vec3(textureLod(N,p-k*.34,.8).r,textureLod(N,p-k*.40,.8).g,textureLod(N,p-k*.46,.8).b);        // cảnh phía sau bị bẻ cong, ba màu lệch nhau như lăng kính
       vec3 g=textureLod(N,vec2(p.x+n.x*.06,.06+.14*abs(n.y)),2.).rgb;                                    // ánh đèn sân khấu phản chiếu lên mép kính
-      float y=clamp((uv.y-C.z)/C.w,0.,1.),l=length(n),L1=C.x/C.y,q=uv.x*L1+uv.y*.55;
+      float y=clamp((uv.y-C.z)/C.w,0.,1.),l=length(n),L1=C.x/C.y,q=uv.x*L1+uv.y*.55; bool lg=K>7.5; if(lg) y=y<.57?y/.53:(y-.605)/.395;
       vec3 v=mix(vec3(1.,.72,.16),vec3(1.,.56,.07),smoothstep(.10,.55,y)); v=mix(v,vec3(1.,.80,.30),smoothstep(.55,1.,y)); // kính hổ phách
+      if(lg){ v=mix(vec3(1.,.90,.02),vec3(1.,.83,.0),smoothstep(.10,.60,y)); v=mix(v,vec3(1.,.95,.12),smoothstep(.55,1.,y)); } // logo giữ vàng thương hiệu
       vec3 c=r*vec3(1.5,1.35,1.15)*(.95-.25*y)+v*mix(.72,.98,y)*(.72+.28*d);                              // thân kính trong, phần dưới gom sáng
       c+=vec3(1.,.80,.42)*exp(-pow((y-.90)*4.2,2.))*.30*d;
-      float a=dot(n,normalize(vec2(-.50,-.87))),b=dot(n,normalize(vec2(.50,.87))),vm=smoothstep(.62,.97,l);
-      c*=1.-.22*smoothstep(.12,.55,l)*(1.-vm);                                                            // rãnh tối ngay trong mép cho thấy độ dày
+      float a=dot(n,normalize(vec2(-.50,-.87))),b=dot(n,normalize(vec2(.50,.87))),vm=lg?smoothstep(.34,.80,l):smoothstep(.62,.97,l);
+      if(lg) c+=v*.16; c*=1.-.22*smoothstep(.12,.55,l)*(1.-vm);                                                            // rãnh tối ngay trong mép cho thấy độ dày
       c=mix(c,vec3(1.,.97,.86),vm*(.40+.58*smoothstep(.15,.85,a)+.42*smoothstep(.55,1.,b)));               // viền kính sáng mảnh
       c+=g*vm*.55;
       float w=smoothstep(.47,.40,y+.05*sin(uv.x*17.))*smoothstep(.03,.12,y)*smoothstep(.72,.97,d); c+=vec3(1.,.98,.92)*w*(.42-.45*y); // bóng cửa sổ trên mặt kính
       float x=mod(t*.8,L1+8.)-1.5; c+=vec3(1.,.96,.84)*(.42*exp(-pow((q-x)*2.4,2.))+.28*exp(-pow((q-x-.62)*6.,2.)))*(.55+.45*l); // vệt sáng lướt chậm
       vec3 h=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+uv.x*2.6+n.x*.4+n.y*.25+t*.03)); c=mix(c,c*(.74+.56*h),vm*.42); // ngũ sắc nhẹ ở viền
+      if(lg){ if(uv.y<.57){ vec2 z=(vec2((uv.x-.5)*L1/C.w,(uv.y-C.z)/C.w-.265))/.262; float R1=length(z);  // hình tròn: vòm kính, bóng loáng phía trên và ánh hắt phía dưới
+        c+=vec3(1.,1.,.90)*(.50*smoothstep(.90,.80,length(z*vec2(1.,1.25)+vec2(0.,.22)))*smoothstep(-.02,-.75,z.y)+.30*smoothstep(.70,.88,R1)*smoothstep(.97,.90,R1)*smoothstep(.35,.95,z.y)); }
+        c.b*=mix(.80,1.,vm); }
       o=vec4(min(c,1.),1.)*m.a*A;
     }else if(K>5.5){                                       // lửa trại: 96 khung nhiệt độ tính sẵn từ mô phỏng khí nóng, nối vòng liền mạch
       float x=C.y>0.?uv.x:1.-uv.x,k=mod(t*30.+C.x,96.),i0=floor(k),fr=k-i0,h=clamp((.905-uv.y)/.86,0.,1.1),dy=(3.6+7.4*pow(h,.8))/422.;
@@ -191,37 +195,50 @@ window.canhXuan = canh => {
       for (let q = 1; q < l; q++) { let s; do { const r = v[k]; s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r) } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = XA }
       k = 0; for (let q = 0; q < l; q++) { while (z[k + 1] < q) k++; const u = q - v[k]; d[o + q * b] = u * u + f[v[k]] } };
     for (let x = 0; x < w; x++) mot(x, w, h); for (let y = 0; y < h; y++) mot(y * w, 1, w); for (let i = 0; i < d.length; i++) d[i] = Math.sqrt(d[i]); return d };
+  const lgo = canh.querySelector('.logo'); let logK = null;
+  const boKinh = k => { if (k) for (const x of [k.a, k.b, k.c]) gl.deleteTexture(x) };
+  function dungKinh(c, D, day, mem, bong) { // c: nét trắng trên nền trong suốt -> mặt kính bo cong, bóng đổ và chỗ chứa ảnh cảnh phía sau
+    const w = c.width, h = c.height, p = c.getContext('2d').getImageData(0, 0, w, h).data, m = new Float32Array(w * h); for (let i = 0; i < m.length; i++) m[i] = p[i * 4 + 3] / 255;
+    const d = cachMep(m, w, h), cao = new Float32Array(w * h); for (let i = 0; i < d.length; i++) { const u = 1 - Math.min(1, d[i] / day); cao[i] = Math.sqrt(Math.max(0, 1 - u * u)) }
+    nhoe(cao, w, h, mem);
+    const e = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, x1 = Math.max(0, x - 1), x2 = Math.min(w - 1, x + 1), y1 = Math.max(0, y - 1), y2 = Math.min(h - 1, y + 1);
+      let nx = -(cao[y * w + x2] - cao[y * w + x1]) * day * .62, ny = -(cao[y2 * w + x] - cao[y1 * w + x]) * day * .62; const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l } e[i * 4] = 128 + nx * 127; e[i * 4 + 1] = 128 + ny * 127; e[i * 4 + 2] = cao[i] * 255; e[i * 4 + 3] = p[i * 4 + 3] }
+    const b = document.createElement('canvas'); b.width = w; b.height = h; const s = b.getContext('2d'); s.shadowColor = '#000'; // bóng đổ mềm và viền tối mảnh để nét nổi trên nền trời
+    for (const [bl, dy, mo] of bong) { s.globalAlpha = mo; s.shadowBlur = bl * D; s.shadowOffsetY = dy * D; s.drawImage(c, 0, 0) }
+    s.globalAlpha = 1; s.shadowColor = 'transparent'; s.globalCompositeOperation = 'source-in'; s.fillStyle = '#000'; s.fillRect(0, 0, w, h);
+    const kh = (n = gl.LINEAR) => { for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, n], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v) };
+    const A = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, A); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, e); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); kh();
+    const BB = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, BB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); kh();
+    const CC = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, CC); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); kh(gl.LINEAR_MIPMAP_LINEAR);
+    return {a: A, b: BB, c: CC, w, h, D};
+  }
   async function dungChu() {
     if (!W || dangChu) return; dangChu = true;
     try {
       const cs = getComputedStyle(ten), co = parseFloat(cs.fontSize), chu = ten.textContent.toLocaleUpperCase('vi'), phong = `${cs.fontWeight} ${co}px ${cs.fontFamily}`;
-      await document.fonts?.load(phong, chu);
+      await document.fonts?.load(phong, chu); const coLogo = await lgo.decode().then(() => true, () => false);
       const r = document.createRange(); r.selectNodeContents(ten); const o = r.getBoundingClientRect(), k = canh.getBoundingClientRect(), hp = ten.getBoundingClientRect(), D = cv.width / W;
       const le = co * .42, w = Math.ceil((o.width + le * 2) * D), h = Math.ceil(co * 2.15 * D), c = document.createElement('canvas'); c.width = w; c.height = h;
       const g = c.getContext('2d', {willReadFrequently: true}); g.scale(D, D); g.font = phong; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       const q = g.measureText(chu), as = q.fontBoundingBoxAscent, ds = q.fontBoundingBoxDescent, tren = hp.top + parseFloat(cs.paddingTop), lh = hp.height - 2 * parseFloat(cs.paddingTop), nen = tren + (lh - as - ds) / 2 + as; // đường chân chữ trùng với chữ gốc
       const X0 = o.left - k.left - le, Y0 = nen - k.top - co * 1.45; g.fillStyle = '#fff'; g.fillText(chu, le + o.width / 2, co * 1.45, o.width + 1);
-      const p = g.getImageData(0, 0, w, h).data, m = new Float32Array(w * h); for (let i = 0; i < m.length; i++) m[i] = p[i * 4 + 3] / 255;
-      const d = cachMep(m, w, h), day = Math.max(2.5, co * .066 * D), cao = new Float32Array(w * h); for (let i = 0; i < d.length; i++) { const u = 1 - Math.min(1, d[i] / day); cao[i] = Math.sqrt(Math.max(0, 1 - u * u)) }
-      nhoe(cao, w, h, Math.max(1, Math.round(co * .014 * D)));
-      const e = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, x1 = Math.max(0, x - 1), x2 = Math.min(w - 1, x + 1), y1 = Math.max(0, y - 1), y2 = Math.min(h - 1, y + 1);
-        let nx = -(cao[y * w + x2] - cao[y * w + x1]) * day * .62, ny = -(cao[y2 * w + x] - cao[y1 * w + x]) * day * .62; const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l } e[i * 4] = 128 + nx * 127; e[i * 4 + 1] = 128 + ny * 127; e[i * 4 + 2] = cao[i] * 255; e[i * 4 + 3] = p[i * 4 + 3] }
-      const b = document.createElement('canvas'); b.width = w; b.height = h; const s = b.getContext('2d'); s.scale(D, D); s.font = phong; s.textAlign = 'center'; s.shadowColor = '#000'; s.fillStyle = '#000'; // bóng đổ mềm và viền tối mảnh để chữ nổi trên nền trời
-      for (const [bl, dy, mo] of [[.16, .07, .75], [.05, .03, .8]]) { s.globalAlpha = mo; s.shadowBlur = co * bl * D; s.shadowOffsetY = co * dy * D; s.fillText(chu, le + o.width / 2, co * 1.45, o.width + 1) }
-      if (chuK) for (const x of [chuK.a, chuK.b, chuK.c]) gl.deleteTexture(x);
-      const kh = (n = gl.LINEAR) => { for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, n], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v) };
-      const A = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, A); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, e); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); kh();
-      const BB = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, BB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); kh();
-      const CC = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, CC); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); kh(gl.LINEAR_MIPMAP_LINEAR);
-      chuK = {a: A, b: BB, c: CC, w, h, x: Math.round(X0 * D), y: Math.round(Y0 * D), D, ch: chu, co}; choChu = false; canh.classList.add('chukinh');
+      boKinh(chuK); chuK = {...dungKinh(c, D, Math.max(2.5, co * .066 * D), Math.max(1, Math.round(co * .014 * D)), [[co * .16, co * .07, .75], [co * .05, co * .03, .8]]), x: Math.round(X0 * D), y: Math.round(Y0 * D), kieu: 7, y0: (1.45 - .74) / 2.15, cao: .74 / 2.15};
+      boKinh(logK); logK = null; const v = lgo.getBoundingClientRect();
+      if (coLogo && v.width) {
+        const z = v.height, vien = Math.ceil(z * .16 * D), lw = Math.round(v.width * D), lh = Math.round(z * D), n = document.createElement('canvas'); n.width = lw + vien * 2; n.height = lh + vien * 2;
+        const l = n.getContext('2d', {willReadFrequently: true}); l.imageSmoothingQuality = 'high'; l.drawImage(lgo, vien, vien, lw, lh);
+        logK = {...dungKinh(n, D, Math.max(2.2, z * .036 * D), 1, [[z * .10, z * .035, .7], [z * .03, z * .015, .7]]), x: Math.round((v.left - k.left) * D) - vien, y: Math.round((v.top - k.top) * D) - vien, kieu: 8, y0: vien / n.height, cao: lh / n.height};
+      }
+      choChu = false; canh.classList.add('chukinh'); canh.classList.toggle('logokinh', !!logK);
       if (it.matches && W) khung(performance.now());
-    } catch (e) { chuK = null; canh.classList.remove('chukinh') } dangChu = false;
+    } catch (e) { chuK = logK = null; canh.classList.remove('chukinh', 'logokinh') } dangChu = false;
   }
   function veChu() {
-    if (!chuK || choChu) return; const k = chuK, D = k.D, x = k.x / D, y = k.y / D, w = k.w / D, h = k.h / D;
-    thuong(); ve({x: k.b}, x, y, w, h, {mo: .9});
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.c); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, Math.max(0, -k.x), 0, Math.max(0, k.x), cv.height - k.y - k.h, Math.min(k.w, cv.width - Math.max(0, k.x)), k.h); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
-    ve({x: k.a}, x, y, w, h, {k: 7, mau: [k.w, k.h, (1.45 - .74) / 2.15, .74 / 2.15]});
+    if (choChu) return;
+    for (const k of [logK, chuK]) { if (!k) continue; const D = k.D, x = k.x / D, y = k.y / D, w = k.w / D, h = k.h / D;
+      thuong(); ve({x: k.b}, x, y, w, h, {mo: .9});
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.c); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, Math.max(0, -k.x), 0, Math.max(0, k.x), cv.height - k.y - k.h, Math.min(k.w, cv.width - Math.max(0, k.x)), k.h); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
+      ve({x: k.a}, x, y, w, h, {k: k.kieu, mau: [k.w, k.h, k.y0, k.cao]}) }
   }
 
   let henChu, W, H, dpr, B, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0;
@@ -284,7 +301,7 @@ window.canhXuan = canh => {
     for (const h of HOA) { const p = (h.p + t * h.v) % 1, z = (hep ? 5.5 : 8) * h.s, x = W * (p * 1.15 - .05) + Math.sin(t * .6 + h.y * 20) * 22, y = H * (.10 + h.y * .35 + p * .62) + Math.sin(t * .9 + h.p * 30) * 10, xoay = Math.abs(Math.cos(t * 1.1 + h.p * 40)) * .8 + .2; ve(anh[h.k], x, y, z * xoay, z, {rot: t * .6 + h.p * 30, mo: Math.min(1, p * 8, (1 - p) * 6) * .9, mau: [.78, .70, .74, 1]}) }
     veChu();
   }
-  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [2.5, 2, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { choChu = true; canh.classList.remove('chukinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK ? 120 : 0) }
+  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [2.5, 2, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { choChu = true; canh.classList.remove('chukinh', 'logokinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK ? 120 : 0) }
   const it = matchMedia('(prefers-reduced-motion:reduce)');
   function lap(g) {
     id = 0; if (!chay) return;
