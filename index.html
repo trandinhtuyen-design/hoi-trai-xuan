@@ -51,7 +51,7 @@ button{cursor:pointer}
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner hội trại" hidden>
  <div class="canh" id="canh">
-  <picture><img class="nen" src="banner-xuan.webp?v=d3261c7b" alt=""></picture>
+  <picture><img class="nen" src="banner-xuan.webp?v=bdecac68" alt=""></picture>
   <div class="chu"><img class="logo" src="logo-dmx.png" alt="DMX"><h1 id="ten">Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
@@ -176,15 +176,14 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 /* ===== Kính lỏng (liquid glass). Chỉ áp dụng trên màn hình, bản in mã QR giữ nền trắng ===== */
 @media screen{
 :root{--kinh:linear-gradient(140deg,#ffffff42,#ffffff17 42%,#ffffff0f 60%,#ffffff2e);--vien:inset 1.5px 1.5px 1px -.5px #ffffffd9,inset -1.5px -1.5px 1px -.5px #ffffff80,inset 0 0 16px #ffffff24,inset 0 -10px 18px -12px #ffffff4d;--bong:0 14px 30px -12px #2a0205b3,0 2px 6px #2a020540;--nay:cubic-bezier(.3,1.9,.45,1)}
-body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:radial-gradient(42vmax 38vmax at 12% 34%,#ff7a3c73,#ff7a3c00 70%),radial-gradient(38vmax 34vmax at 92% 58%,#ffc93c66,#ffc93c00 70%),radial-gradient(44vmax 36vmax at 38% 98%,#ff4f8a59,#ff4f8a00 70%)}
+body::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-1;pointer-events:none;background:linear-gradient(#4a040a73,#4a040a99),url(nen-kinh.webp) center/cover}
+@media(max-aspect-ratio:1/1){body::before{background-image:linear-gradient(#4a040a59,#4a040a80),url(nen-kinh-dt.webp)}}
 main,dialog,#gbar{--ink:#fff;--mo:#FFDFD9;--ke:#ffffff33;--son:#FFE48F;--son2:#fff;--troi:#FFEBAF;--la:#3FBF6B;color:var(--ink)}
 /* Khung lớn */
 .to,.luot,#gbar{position:relative;border:0;background:var(--kinh);box-shadow:var(--vien),var(--bong)}
 #gbar{position:fixed}
 .to{border-radius:30px}.luot{border-radius:26px}
-.to::after,.luot::after,#gbar::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--goc,210deg),#fff,#ffffff1a 18%,#ffffff33 34%,#fffffff2 50%,#ffffff1a 68%,#ffffff40 84%,#fff);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .luot,.dnma{-webkit-backdrop-filter:blur(7px) saturate(1.05);backdrop-filter:blur(7px) saturate(1.05)}#gbar{-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
-.lg .luot,.lg .dnma{backdrop-filter:url(#khucxa) blur(1.5px) saturate(1.05)}
 .luot,.dnma{background:linear-gradient(140deg,#ffffff38,#8a121b4d 40%,#8a121b66 65%,#ffffff26)}
 @media(min-width:900px){.to{-webkit-backdrop-filter:blur(8px) saturate(1.05);backdrop-filter:blur(8px) saturate(1.05)}}
 .luot div span{color:var(--mo)}.luot b{color:#fff}.vach{background:#ffffff3d;box-shadow:inset 0 1px 3px #2a020580,0 1px 0 #ffffff59;height:9px}.vach i{background:linear-gradient(#FFF3B8,#FFC928 55%,#F0A900);box-shadow:0 0 10px #ffd34a99}
@@ -234,17 +233,43 @@ dialog.bao{padding-bottom:0}dialog .chan{background:linear-gradient(#9a1721d9,#8
 .daylen{background:none}.bxh .thanhd{background:#2a020559;box-shadow:inset 0 2px 4px #2a020580,0 1px 0 #ffffff40}.bxh .thanhd i{background:linear-gradient(#fff,#ffd9d0 50%,#ffb3a6)}.bxh li.top .thanhd i{background:linear-gradient(#FFF6CC,#FFC928 55%,#F0A900);box-shadow:0 0 12px #ffd34a80}
 .the{border:0;border-radius:24px;background:var(--kinh);box-shadow:var(--vien),var(--bong)}.the .t{background:#ffffff1f}.the svg{background:#fff;border-radius:16px}.the .c{color:#5B0A0E;background:linear-gradient(#FFEFA6eb,#FFC928e0)}
 footer .link{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;color:#fff;border-radius:999px;background:var(--kinh);box-shadow:var(--vien)}
+/* Chất liệu kính tạo bằng Gemini: viền nước có ánh cầu vồng (kinh-vien), nút giọt kính (kinh-nut), giọt nước (kinh-giot) */
+.to,.luot,#gbar,.luoi li,dialog:not(#xem),.cong,.cong.mo,.hmuc,.nvthem>*,.the,.loi{border:1px solid transparent;border-image:url(kinh-vien.webp) 38%/var(--day,40px)}
+.to,.luot,#gbar,.luoi li,.cong,.cong.mo,.hmuc,.nvthem>*,.the,.loi{box-shadow:inset 0 0 22px #ffffff14,var(--bong)}
+.to{--day:56px;border-radius:33px;background:linear-gradient(150deg,#ffffff21,#5a060c80 28%,#5a060c94 74%,#ffffff1a)}
+.luot,.dnma{background:linear-gradient(150deg,#ffffff2b,#5a060c4d 40%,#5a060c66 70%,#ffffff1f)}
+.luot{--day:46px;border-radius:27px}.luoi li{--day:38px;border-radius:22px;background:linear-gradient(150deg,#ffffff33,#ffffff12 45%,#ffffff21)}
+.cong,.hmuc,.nvthem>*,.the{--day:38px;border-radius:22px}.loi{--day:30px;border-radius:18px}
+dialog:not(#xem){--day:58px;border:9px solid transparent;border-image:url(kinh-vien.webp) 38%/58px;padding:18px;border-radius:34px;background-origin:border-box;box-shadow:0 30px 70px #000a,inset 0 0 30px #ffffff1a}dialog.bao:not(#xem){padding-bottom:0}dialog .chan{margin-inline:-18px;padding-inline:18px;border-top:0;border-radius:0 0 25px 25px;background:linear-gradient(#8a121b00,#8a121bf2 26%)}dialog .x{right:10px;top:10px}
+#gbar{border-image:url(kinh-nut.webp) 50% 18.3%/50% 36px;box-shadow:var(--bong)}
+/* Ảnh dưới mặt kính */
+.luoi .t::after,.anh button::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,#ffffff66,#ffffff1a 18%,#fff0 32%,#fff0 76%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff5e,inset 2px 2px 3px -1px #ffffffb3,inset -2px -2px 3px -1px #ffffff73}
+.hangbao .h,.kho>*{box-shadow:0 0 0 1px #ffffff73,inset 0 0 6px #fff6}
+/* Nút giọt kính */
+.btn,.btn.phu,.btn.vote,.btn:disabled,footer .link,#nhac{border:1px solid transparent;border-image:url(kinh-nut.webp) 50% 18.3%/50% var(--c,24px)}
+.btn,.btn:hover,.btn.phu,.btn.phu:hover,.btn.vote,.btn.vote:hover,.btn.xanh,.btn.xanh:hover,.btn.vote.voted1,.btn.vote.chon1,.btn:disabled,.btn.vote:disabled,.chon .btn[aria-pressed=true],footer .link,#nhac{box-shadow:0 10px 20px -9px #2a0205cc}
+.dnma .btn{--c:26px}.chon .btn,.cong .btn,.soto .btn,footer .link{--c:22px}.vote{--c:21px}.luoi .btn{--c:17px}#nhac{--c:24px}
+.btn:not(.phu,.vote,.xanh,:disabled),.btn:not(.phu,.vote,.xanh,:disabled):hover,.chon .btn[aria-pressed=true],.chon .btn[aria-pressed=true]:hover,.btn.vote.chon1,.btn.vote.chon1:hover{background:linear-gradient(#FFE27A,#FFC21F 55%,#F2A600);box-shadow:0 10px 20px -9px #2a0205cc,0 0 20px -4px #ffc93c99}
+.btn.phu,.btn.phu:hover,.btn.vote,.btn.vote:hover,footer .link{background:linear-gradient(#ffffff2b,#ffffff12)}
+.btn.vote.voted1,.btn.vote.voted1:hover,.btn.xanh,.btn.xanh:hover,#nhac{background:linear-gradient(#2f9a57,#17703a)}
+.btn.vote.bo1,.btn.vote.bo1:hover{background:linear-gradient(#2a02058c,#2a020566)}
+.btn:disabled,.btn.vote:disabled{background:#ffffff14}
+/* Nút tròn: giọt nước */
+.i{background:url(kinh-giot.webp) center/38px no-repeat}.i svg{width:20px;height:20px}.ngoai>.i svg{width:21px;height:21px}#xem .x{background:url(kinh-giot.webp) center/contain no-repeat #0006;box-shadow:none}
+.bat input::after{background:url(kinh-giot.webp) center/100% no-repeat,radial-gradient(circle at 35% 25%,#fff,#ffffffcc 60%,#ffffffa6);box-shadow:0 3px 6px #0006}
+/* Mép dưới banner: gờ kính thay viền vàng */
+#dau{position:relative;border-bottom:0;border-image:none;box-shadow:0 12px 30px -8px #2a0205b3}#dau::after{content:"";position:absolute;inset:auto 0 0;height:12px;pointer-events:none;background:linear-gradient(#fff0,#ffffff40 30%,#ffffff1a 60%,#fff 78%,#fff6 88%,#fff0)}
 }
 /* Máy đặt chế độ giảm trong suốt, hoặc không hỗ trợ làm mờ nền: dùng nền đặc hơn để vẫn dễ đọc */
 @media screen and (prefers-reduced-transparency:reduce){.to,.luot,.luoi li,dialog,#gbar{background:#8a121b!important;backdrop-filter:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){@media screen{dialog,#gbar{background:#8a121bf5}}}
 </style>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="khucxa" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".011 .017" numOctaves="1" seed="7" result="n"/><feGaussianBlur in="n" stdDeviation="3" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="loc"></svg>
 
-<script src="config.js?v=d3261c7b"></script>
-<script src="qrcode.js?v=d3261c7b"></script>
-<script src="mau.js?v=d3261c7b"></script>
-<script src="gio.js?v=d3261c7b"></script>
-<script src="app.js?v=d3261c7b"></script>
+<script src="config.js?v=bdecac68"></script>
+<script src="qrcode.js?v=bdecac68"></script>
+<script src="mau.js?v=bdecac68"></script>
+<script src="gio.js?v=bdecac68"></script>
+<script src="app.js?v=bdecac68"></script>
 </body>
 </html>

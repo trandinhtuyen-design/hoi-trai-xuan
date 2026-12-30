@@ -221,7 +221,7 @@ async function mucKQ(ngam) {
   if (location.hash !== '#quan-tri' || muc !== 'kq' || !$('#khung')) return;
   if (!k.ok) { if (!ngam) khung(loi(k.error)); return }
   kq = k; const max = Math.max(1, ...kq.rows.map(r => r.votes));
-  khung(`<div class="dong"><div class="so"><div><b>${so(kq.votes)}</b>lượt vote</div><div><b>${so(kq.voters)}</b>người vote</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>
+  khung(`<div class="dong"><div class="so"><div><b>${so(kq.votes)}</b>lượt vote</div><div><b>${so(kq.voters)}</b>người vote</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>${Date.now() < NGAY_THAT ? '<p class="nho">Đang thử nghiệm: kết quả tự xóa lúc 00:00 mỗi ngày, đến hết 3/1/2027.</p>' : ''}
     <ol class="bxh">${kq.rows.map(r => `<li class="${r.rank && r.rank <= 3 ? 'top' : ''}"><span class="h">${r.rank || '–'}</span><div><b>${esc(r.name)}</b>${r.unit ? `<small class="hm"> · ${esc(r.unit)}</small>` : ''}<div class="thanhd"><i style="width:${r.votes / max * 100}%"></i></div></div><div class="d">${so(r.votes)}<small>vote</small></div></li>`).join('')}</ol>`);
   clearInterval(hen); hen = setInterval(() => document.hidden || mucKQ(true), 30000);
 }
@@ -379,6 +379,7 @@ function mucCD() {
   $('#fcd').oninput = e => { const k = e.target.id.slice(2); if (k in cd) { cd[k] = k === 'percent' ? Number(e.target.value) : e.target.value; banSua = true; luot() } };
   $('#fcd').onsubmit = e => { e.preventDefault(); luu('saveSettings', {settings: cd}, () => { cd = null; apDung(); veQT() }) };
 }
+const NGAY_THAT = Date.parse('2027-01-04T00:00:00+07:00'); // khớp với NGAY_THAT trong Code.gs
 const boSua = () => { banSua = false; sua = dsHM = cd = nvDS = null; nvTim = '' };
 const roiDi = async () => !banSua || await xacNhan('Bỏ thay đổi chưa lưu?', '', 'Bỏ thay đổi', 'Ở lại');
 addEventListener('beforeunload', e => { if (banSua) e.preventDefault() });
@@ -398,11 +399,28 @@ function taiPNG(id) {
   const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `QR_${id || 'chung'}.png`; a.click();
 }
 
-/* ---------- Kính lỏng: viền sáng xoay theo tay và theo lúc cuộn trang ---------- */
-if (navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium')) document.documentElement.classList.add('lg'); // chỉ nhân Chrome bẻ cong được nền phía sau kính
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let cho = 0, px = .3; const chieu = () => { cho ||= requestAnimationFrame(() => { cho = 0; document.documentElement.style.setProperty('--goc', (170 + px * 80 + scrollY * .12) % 360 + 'deg') }) };
-  addEventListener('pointermove', e => { px = e.clientX / innerWidth; chieu() }, {passive: true}); addEventListener('scroll', chieu, {passive: true}); chieu();
+/* ---------- Kính lỏng: mép khung bẻ cong cảnh phía sau như thấu kính, có tách màu nhẹ. Chỉ nhân Chrome làm được, máy khác dùng kính mờ ---------- */
+if (navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') && !matchMedia('(prefers-reduced-transparency: reduce)').matches) {
+  const DOI = '.luot,.dnma,#gbar,#hoi'; let stt = 0;
+  const banDo = (w, h, r, v) => { // mỗi điểm ảnh ghi hướng và độ lệch của tia sáng; giữa khung bằng 0
+    const k = .5, c = document.createElement('canvas'), W = c.width = Math.ceil(w * k), H = c.height = Math.ceil(h * k), g = c.getContext('2d'), m = g.createImageData(W, H); r = Math.min(r, w / 2, h / 2);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+      const px = x / k - w / 2, py = y / k - h / 2, ax = Math.abs(px) - (w / 2 - r), ay = Math.abs(py) - (h / 2 - r), l = Math.hypot(Math.max(ax, 0), Math.max(ay, 0)), sau = r - l - Math.min(Math.max(ax, ay), 0);
+      let nx = 0, ny = 0; if (ax > 0 && ay > 0) { nx = ax / l; ny = ay / l } else if (ax > ay) nx = 1; else ny = 1;
+      const t = Math.max(0, 1 - Math.max(sau, 0) / v), d = t * t * 127; m.data[i] = 128 - Math.sign(px) * nx * d; m.data[i + 1] = 128 - Math.sign(py) * ny * d; m.data[i + 2] = 128; m.data[i + 3] = 255;
+    }
+    g.putImageData(m, 0, 0); return c.toDataURL();
+  };
+  const phu = el => {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || el.kl === w + 'x' + h) return; el.kl = w + 'x' + h; const id = el.klId ||= 'kl' + ++stt, L = $('#loc'), mo = el.id === 'hoi' ? 9 : el.id === 'gbar' ? 5 : 2;
+    document.getElementById(id)?.remove();
+    const kenh = (s, n, hang) => `<feDisplacementMap in="SourceGraphic" in2="m" scale="${s}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix values="${hang}" result="${n}"/>`;
+    L.insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${banDo(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 28, el.id === 'hoi' ? 40 : 28)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>${kenh(88, 'd', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${kenh(78, 'x', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${kenh(68, 'l', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}<feBlend in="d" in2="x" mode="screen" result="a"/><feBlend in="a" in2="l" mode="screen"/></filter>`);
+    el.style.backdropFilter = `blur(${mo}px) url(#${id}) saturate(1.25)`;
+  };
+  const xemCo = new ResizeObserver(ds => ds.forEach(d => phu(d.target)));
+  const tim = () => { document.querySelectorAll(DOI).forEach(el => { if (!el.klTheo) { el.klTheo = 1; xemCo.observe(el) } }); for (const f of $('#loc').children) if (![...document.querySelectorAll(DOI)].some(e => e.klId === f.id)) f.remove() };
+  new MutationObserver(tim).observe(document.body, {childList: true, subtree: true}); tim();
 }
 
 /* ---------- Điều hướng ---------- */
