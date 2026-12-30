@@ -5,15 +5,20 @@ const PB = new URL(document.currentScript.src).search; // số phiên bản, đ�
 window.canhXuan = canh => {
   const cv = document.createElement('canvas'); cv.className = 'gio'; canh.querySelector('picture').after(cv);
   const TEN = {dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', en: 'chim-en', m1: 'may-1', m2: 'may-2', m3: 'may-3', nen: 'nen-canh', nui: 'nui', bd: 'bui-dao', bm: 'bui-mai'};
-  const tinh = () => { // máy không hỗ trợ WebGL: dùng ảnh tĩnh
-    cv.remove();
-    for (const [n, c] of [['may-1', 'left:26%;top:30%;width:18%'], ['may-2', 'right:26%;top:16%;width:12%'], ['long-den', 'left:2%;top:18%;width:clamp(38px,6vw,90px)'], ['long-den', 'right:2%;top:16%;width:clamp(38px,6vw,90px)'], ['canh-dao', 'left:0;top:0;width:min(44%,480px)'], ['canh-mai', 'right:0;top:0;width:min(44%,480px)']]) {
-      const i = new Image(); i.src = n + '.webp' + PB; i.alt = ''; i.style.cssText = 'position:absolute;' + c; canh.querySelector('picture').after(i);
-    }
+  const TEN_CHO = 'Hội Trại Xuân 2027'; // dòng chữ có trong ảnh chờ
+  const tinh = () => { // máy không chạy được cảnh động: giữ nguyên ảnh chờ; tên hội trại đã đổi thì dùng ảnh tĩnh kèm chữ thường
+    cv.remove(); canh.classList.remove('chukinh', 'logokinh', 'hien');
+    (canh.chuDoi = () => {
+      if (canh.classList.contains('tinh') || canh.querySelector('h1').textContent.trim().toLowerCase() === TEN_CHO.toLowerCase()) return;
+      const nen = canh.querySelector('.nen'); nen.src = nen.dataset.src; canh.classList.add('tinh');
+      for (const [n, c] of [['may-1', 'left:26%;top:30%;width:18%'], ['may-2', 'right:26%;top:16%;width:12%'], ['long-den', 'left:2%;top:18%;width:clamp(38px,6vw,90px)'], ['long-den', 'right:2%;top:16%;width:clamp(38px,6vw,90px)'], ['canh-dao', 'left:0;top:0;width:min(44%,480px)'], ['canh-mai', 'right:0;top:0;width:min(44%,480px)']]) {
+        const i = new Image(); i.src = n + '.webp' + PB; i.alt = ''; i.style.cssText = 'position:absolute;' + c; canh.querySelector('picture').after(i);
+      }
+    })();
   };
   const gl = cv.getContext('webgl2', {premultipliedAlpha: true, antialias: true, powerPreference: 'low-power'});
   if (!gl) return tinh();
-  cv.addEventListener('webglcontextlost', () => canh.classList.remove('chukinh', 'logokinh'));
+  cv.addEventListener('webglcontextlost', tinh);
 
   const VS = `#version 300 es
   in vec2 a; uniform vec4 P,U,W; uniform vec3 G; uniform vec2 R; out vec2 uv,q;
@@ -195,7 +200,7 @@ window.canhXuan = canh => {
   };
 
   function khung(gio) {
-    const t = (gio - t0) / 1000 + 4, hep = W < 640;
+    const t = it.matches ? 4 : (gio - t0) / 1000 + 4, hep = W < 640; // giây thứ 4 là khung hình trong ảnh chờ
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const bw = hep ? W * .40 : Math.min(W * .31, H * .92), S = [W * (hep ? .345 : .352), H * (hep ? .10 : .085)];
     gl.uniform2f(u.R, W, H); gl.uniform2f(u.S, ...S); gl.uniform1f(u.t, t);
@@ -231,10 +236,12 @@ window.canhXuan = canh => {
   }
   function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [3, 2.2, 1.8] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; chuMoi = true }
   const it = matchMedia('(prefers-reduced-motion:reduce)');
+  let moDau = 0;
   function lap(g) {
     id = 0; if (!chay) return;
     if (truoc) { dem++; if (g - truoc > 36) cham++; if (dem === 90) { if (cham > 45 && muc < 2) { muc++; co() } dem = cham = 0 } } // máy yếu: giảm dần độ nét, trên điện thoại vẫn giữ đủ rõ
-    truoc = g; khung(g); if (!it.matches) id = requestAnimationFrame(lap);
+    if (moDau < 3) { moDau++; t0 = g; if (moDau === 3) canh.classList.add('hien') } // vài khung đầu máy còn khựng: đứng ở khung của ảnh chờ rồi mới chuyển động
+    truoc = g; khung(g); if (it.matches) canh.classList.add('hien'); else id = requestAnimationFrame(lap);
   }
   const bat = () => { const nen = !document.hidden && thay && W; if (nen && !chay) { chay = true; truoc = 0; id ||= requestAnimationFrame(lap) } else if (!nen) chay = false };
   Promise.all(Object.entries(TEN).map(([k, n]) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok([k, i]); i.onerror = ko; i.src = n + '.webp' + PB }))).then(async ds => {
@@ -242,7 +249,7 @@ window.canhXuan = canh => {
     const bd = new Image(); bd.src = 'ban-do-gio.png' + PB; await bd.decode(); gl.activeTexture(gl.TEXTURE1); nap(bd); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.M, 1); gl.uniform1i(u.N, 2);
     { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; const m = g.createRadialGradient(16, 16, 0, 16, 16, 16); m.addColorStop(0, '#FFFBE6'); m.addColorStop(.25, '#FFEFAECC'); m.addColorStop(1, '#FFE08A00'); g.fillStyle = m; g.fillRect(0, 0, 32, 32); anh.bui = nap(c) }
     anh.ph = nap(canhHoa('#FBC4D3', '#E77A9B')); anh.pv = nap(canhHoa('#FFE45C', '#F0B400'));
-    canh.chuDoi = () => { chuMoi = true; if (it.matches && W) khung(performance.now()) }; await document.fonts?.ready; if (lg && !lg.complete) lg.addEventListener('load', canh.chuDoi);
+    canh.chuDoi = () => { chuMoi = true; if (it.matches && W) khung(performance.now()) }; await document.fonts?.load('800 40px Phudu', h1.textContent).catch(() => 0); await document.fonts?.ready; if (lg && !lg.complete) lg.addEventListener('load', canh.chuDoi);
     co(); new ResizeObserver(() => { co(); if (it.matches && W) khung(performance.now()) }).observe(canh);
     new IntersectionObserver(e => { thay = e[0].isIntersecting; bat() }).observe(canh);
     document.addEventListener('visibilitychange', bat); it.addEventListener('change', () => { chay = false; bat() }); bat();

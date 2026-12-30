@@ -83,8 +83,9 @@ const cuaBao = (b, thu) => { baoDangXem = b; moCua(`<div style="padding-top:38px
 
 /* ---------- Banner ---------- */
 let daGio = false;
+const khoBia = kho('dmx-bia', () => localStorage), moCanh = () => { if (!daGio) { daGio = true; canhXuan($('#canh')) } }; if (!khoBia.doc()) { const c = $('.cho'); if (c.complete) moCanh(); else { c.addEventListener('load', moCanh); setTimeout(moCanh, 2500) } } // ảnh chờ tải trước, rồi dựng cảnh ngay không đợi máy chủ; lần trước dùng ảnh bìa riêng thì khoan
 function banner(u) {
-  const im = $('#anhbanner'), hien = co => { im.hidden = !co; $('#thanh').hidden = !co; $('#canh').hidden = co; if (!co && !daGio) { daGio = true; canhXuan($('#canh')) } };
+  const im = $('#anhbanner'), hien = co => { im.hidden = !co; $('#thanh').hidden = !co; $('#canh').hidden = co; khoBia.ghi(co ? '1' : null); if (!co) moCanh() };
   if (!u) return hien(false);
   const id = idDrive(u), ds = id ? [anhURL(u, 1600), `https://drive.google.com/thumbnail?id=${id}&sz=w1600`] : [u];
   im.referrerPolicy = 'no-referrer'; im.onload = () => hien(true); im.onerror = () => ds.length ? im.src = ds.shift() : hien(false); // ảnh hỏng thì quay về cảnh xuân
@@ -480,11 +481,26 @@ function vuaDong() {
 }
 addEventListener('resize', vuaDong); addEventListener('load', vuaDong); document.fonts?.ready.then(vuaDong);
 function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || CH.BANNER || '') }
+let lanXem = Date.now(); // mở lại trang sau khi đã vote ở máy khác: cập nhật ngay các bài đã vote
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || THU || !S.user || dangGui || Date.now() - lanXem < 60000) return;
+  lanXem = Date.now(); const phien = S.session, k = await api('boot');
+  if (!k.ok || !k.user || dangGui || S.session !== phien) return;
+  nhanVote(k); for (const id of [...S.chon]) if (S.voted[id]) S.chon.delete(id); for (const id of [...S.bo]) if (!S.voted[id]) S.bo.delete(id);
+  while (S.chon.size && Object.keys(S.voted).length - S.bo.size + S.chon.size > S.cfg.quota) S.chon.delete([...S.chon].pop());
+  ghiChon(); capNhat();
+});
+// Đủ khung kính, nền, phông chữ rồi mới hiện phần dưới banner, để không thấy trang đổi dáng nhiều lần. Mạng quá chậm thì chờ tối đa 3,5 giây
+const hienTrang = async () => {
+  const anh = ['kinh-vien', 'kinh-nut', 'kinh-giot', innerWidth > innerHeight ? 'nen-kinh' : 'nen-kinh-dt'].map(n => { const i = new Image(); i.src = n + '.webp'; return i.decode().catch(() => 0) });
+  await Promise.race([Promise.all([...anh, document.fonts?.ready]), new Promise(k => setTimeout(k, 3500))]);
+  document.documentElement.classList.add('xong'); capNhat();
+};
 (async () => {
   const k = await api('boot');
-  if (!k.ok) { apDung.call; main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); return banner('') }
+  if (!k.ok) { apDung.call; main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); hienTrang(); return banner('') }
   S.cfg = k.config; S.user = k.user || null; nhanVote(k);
   if (!k.user && S.session) ghiPhien(null);
-  docChon(); apDung(); ve();
+  docChon(); apDung(); ve(); hienTrang();
 })();
 }
