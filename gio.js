@@ -74,14 +74,14 @@ window.canhXuan = canh => {
       vec2 z=vec2(1584.,672.),p=uv*z,k0=clamp(uv,0.,1.),m=vec2(k0.x,k0.y*.5); // phía trên ảnh là trời kéo dài
       vec3 w=texture(M,m).rgb; float y=texture(M,m+vec2(0.,.5)).r,G=gust(t-p.x*.0012);
       vec2 e=vec2(0.); float h=p.x*.055;
-      e+=w.r*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
+      e+=w.r*.55*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
       float f=sin(dot(p,vec2(.045,.030))-t*2.3)+.6*sin(dot(p,vec2(.021,-.052))-t*1.7),r=sin(t*1.9-p.x*.03+p.y*.02)+.5*G;
-      e+=w.g*vec2(1.6,2.2)*f; e.x+=w.b*5.5*r; e.y+=w.b*1.5*sin(t*2.4+p.x*.05);
+      e+=w.g*vec2(.9,1.2)*f; e.x+=w.b*2.4*r; e.y+=w.b*.8*sin(t*2.4+p.x*.05); // kính dày: chỉ gợn nhẹ như chất lỏng
       vec4 a=texture(T,(p-e)/z); vec3 c=a.rgb; if(uv.y<0.)a=vec4(c=vec3(0.),0.); c*=1.+w.g*(.04*f+.02*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
       c*=.98+.09*smoothstep(.0,1.,sin(dot(q,vec2(.9,.35))/L*6.5-t*.55));
       float kg=texture(M,clamp((p-e)/z,0.,1.)*vec2(1.,.5)+vec2(0.,.5)).g,x=p.x-p.y*.6,v0=mod(t*150.,2500.)-500.,la=exp(-pow((x-v0)/46.,2.))+.55*exp(-pow((x-v0+110.)/18.,2.)); // vệt sáng quét chéo qua mặt kính
-      float go=kg*smoothstep(.42,.92,dot(c,vec3(.45,.40,.15))),ne=.5+.5*sin(t*1.5+p.x*.045+p.y*.07); // gờ kính vốn đã sáng thì lấp lánh thêm
-      c+=a.a*vec3(1.,.97,.90)*(kg*la*.20+go*(la*.50+.16*ne*ne*ne)); c=mix(c,c*c*(3.-2.*c),.25*kg);
+      float go=kg*smoothstep(.45,.95,min(c.r,min(c.g,c.b*1.25))),ne=.5+.5*sin(t*1.5+p.x*.045+p.y*.07); // gờ kính vốn đã sáng thì lấp lánh thêm
+      c+=a.a*vec3(1.,.97,.90)*(kg*la*.13+go*(la*.50+.16*ne*ne*ne)); c=mix(c,c*c*(3.-2.*c),.25*kg);
       o=vec4(clamp(c,vec3(0.),vec3(a.a)),a.a);
     }else{                                                 // tia nắng
       float g=atan(v.y,v.x)/6.28318+.5,b=nz(g*12.+t*.16,12.); // ba lớp tia quay ngược chiều nhau, sáng tối đan xen
