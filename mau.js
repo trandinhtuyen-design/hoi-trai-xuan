@@ -7,14 +7,19 @@ window.MAU = (() => {
   Object.assign(papers[1], {unit: 'Đơn vị mẫu', topic: 'Tết quê (nội dung mẫu)', photos: ['mau-bao-tuong-2.webp'], content: 'Bức tranh chợ Tết ngày xưa ghép từ vải vụn, kèm sáu bài viết về món ăn ngày Tết của ba miền.'});
   const criteria = [['Nội dung', 'Bài viết đúng chủ đề, có thông điệp, câu chữ chỉn chu.'], ['Trình bày', 'Bố cục rõ ràng, màu sắc hài hòa, dễ đọc.'], ['Sáng tạo', 'Ý tưởng mới lạ, chất liệu và cách thể hiện độc đáo.']]
     .map(([name, d], i) => ({id: 'TC' + (i + 1), name, desc: d + ' (Mẫu)', show: true}));
+  let nv = [['1001', 'Nguyễn Văn Mẫu'], ['1002', 'Trần Thị Mẫu'], ['1003', 'Lê Văn Mẫu']]; const chuan = m => String(m ?? '').replace(/[\s|]+/g, '').toUpperCase(), nguoi = m => { const r = nv.find(x => x[0] === chuan(m)); return r && {ma: r[0], name: r[1]} };
   const D = {settings: {title: 'Hội Trại Xuân 2027', banner: '', guide: '', open: true, percent: 55}, papers, criteria};
   let phieu = Array.from({length: 40 * 22}, (_, i) => ({v: Math.floor(i / 22), k: i % 22})).filter(({v, k}) => (v * 13 + k * k * 5 + k * 3) % 41 < 34 - k * 1.1).map(({v, k}) => ({u: 'mau' + v, p: papers[k * 7 % 22].id}));
-  const cfg = () => { const {percent, ...k} = D.settings, ps = D.papers.filter(p => p.show), quota = Math.max(1, Math.round(ps.length * percent / 100)); return {...k, clientId: '', quota, papers: ps, criteria: D.criteria.filter(c => c.show)} };
-  const qt = () => structuredClone({ok: true, config: cfg(), papers: D.papers, criteria: D.criteria, settings: D.settings, votes: phieu.length});
+  const cfg = () => { const {percent, ...k} = D.settings, ps = D.papers.filter(p => p.show), quota = Math.max(1, Math.round(ps.length * percent / 100)); return {...k, quota, papers: ps, criteria: D.criteria.filter(c => c.show)} };
+  const qt = () => structuredClone({ok: true, config: cfg(), papers: D.papers, criteria: D.criteria, settings: D.settings, votes: phieu.length, staff: nv.length});
   return async (a, d) => {
     await new Promise(r => setTimeout(r, 200));
     const cua = () => phieu.filter(x => x.u === d.session), daVote = () => Object.fromEntries(cua().map(x => [x.p, x.t])), kem = () => ({voted: daVote()});
-    if (a === 'boot') return {ok: true, config: structuredClone(cfg()), ...(d.session ? {user: {email: d.session, name: d.session.split('@')[0]}, ...kem()} : {})};
+    if (a === 'boot') return {ok: true, config: structuredClone(cfg()), ...(nguoi(d.session) ? {user: nguoi(d.session), ...kem()} : {})};
+    if (a === 'login') { const u = nguoi(d.ma); d.session = u?.ma; return u ? {ok: true, session: u.ma, user: u, ...kem()} : {ok: false, error: nv.length ? 'nv' : 'nolist'} }
+    if (a === 'staff') return {ok: true, list: structuredClone(nv)};
+    if (a === 'saveStaff') { if (d.mode === 'thay') nv = []; let n = 0; for (const [m, t] of d.rows) { const c = chuan(m), r = nv.find(x => x[0] === c); if (!c) continue; if (r) r[1] = t || r[1]; else { nv.push([c, t]); n++ } } return {...qt(), note: n ? `Đã thêm ${n} người` : 'Đã cập nhật'} }
+    if (a === 'deleteStaff') { nv = nv.filter(r => !d.codes.includes(r[0])); return {...qt(), note: `Đã xóa ${d.codes.length} người`} }
     if (a === 'vote') {
       if (!D.settings.open) return {ok: false, error: 'closed'};
       const moi = d.papers.filter(p => !daVote()[p]);
