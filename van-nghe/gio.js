@@ -71,7 +71,7 @@ window.canhXuan = canh => {
         float ch=fract(h*.75-t*.22+float(i)*.33),v=exp(-pow((ch-.5)*7.,2.));                       // vệt sáng chạy dọc cạnh
         k+=mo*V[i+6]*(exp(-d*d/22.)*(.04+.62*v)*smoothstep(.2,.6,g)+exp(-d/14.)*(.03+.13*v)*(.3+g)); }
       float w=(p.y-300.)*.565,gi=smoothstep(4.,16.,w-abs(p.x-1000.))*smoothstep(700.,680.,p.y),kb,kc=(p.y-396.)*.50-abs(p.x-1236.)<0.?1.:0.; kb=(p.y-396.)*.50-abs(p.x-763.)<-2.?1.:0.; gi*=kb*kc;
-      float y=(p.y-300.)/400.,f=fb(vec2(p.x*.006+t*.05,p.y*.005-t*.07)),u=y+.55*(f-.5)+.10*sin(t*.23+p.x*.005);  // dải màu loang chậm
+      float y=(p.y-300.)/400.,f0=sin(p.x*.011+p.y*.007+t*.31+1.3*sin(p.y*.013-t*.21)),f1=sin(p.y*.017-p.x*.009-t*.27+1.1*sin(p.x*.012+t*.17)),f=.5+.17*f0+.15*f1,u=y+.55*(f-.5)+.10*sin(t*.23+p.x*.005);  // dải màu loang chậm
       vec3 m=mix(vec3(.10,.30,1.),vec3(.95,.18,.85),smoothstep(.15,.55,u)); m=mix(m,vec3(1.,.50,.12),smoothstep(.60,1.0,u)); k+=gi*m*(.05+.24*smoothstep(.35,.75,f))*(.45+.6*g);
       for(int i=0;i<2;i++){ vec2 d=(p-V[i].xy)/vec2(120.,120.),e=(p-vec2(V[i].x,722.))/vec2(170.,20.); k+=V[i+4]*(mix(c.rgb,vec3(g),.3)*(p.y<708.?exp(-dot(d,d)):.8*exp(-dot(e,e)))*.55); }
       vec2 e=smoothstep(vec2(520.,250.),vec2(570.,280.),p)*smoothstep(vec2(1480.,770.),vec2(1430.,742.),p); o=vec4(max(k,0.)*e.x*e.y*c.a*A,0.);
