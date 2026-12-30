@@ -169,7 +169,7 @@ function login_(q) {
   if (!ds.length) return { ok: false, error: 'nolist' };
   const nv = timNV_(q.ma, ds);
   if (!nv) return { ok: false, error: 'nv' };
-  const u = { k: 'nv', s: 'NV:' + nv[0], e: nv[0], n: nv[1] || nv[0], x: Date.now() + GIO_PHIEN * 3600e3 };
+  const u = { k: 'nv', s: 'NV:' + goc_(nv[0]), e: nv[0], n: nv[1] || nv[0], x: Date.now() + GIO_PHIEN * 3600e3 };
   return Object.assign({ ok: true, session: taoPhien_(u), user: { ma: u.e, name: u.n } }, daVote_(u.s));
 }
 
@@ -191,16 +191,16 @@ function vote_(q) {
     if (!cauHinh_().open) return { ok: false, error: 'closed' };
     // Kiểm tra trong lúc khóa để gửi từ hai máy cùng lúc cũng không vượt số lượt.
     // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
-    const sh = tab_(TAB.phieu), cua = {}, luc = new Date();
+    const sh = tab_(TAB.phieu), cua = {}, trung = [], luc = new Date();
     bang_(TAB.phieu, 7).forEach((r, i) => {
       const k = String(r[0]).split('|');
       if (k[1] !== u.s) return;
-      if (r[6] !== DA_DOI) cua[k[0]] = i + 2;
+      if (r[6] !== DA_DOI) { if (cua[k[0]]) trung.push(i + 2); else cua[k[0]] = i + 2; }
     });
     const moi = bao.filter(p => !cua[p.id]), rut = bo.filter(id => cua[id]);
     if (moi.length && Object.keys(cua).length - rut.length + moi.length > cfg.quota) return Object.assign({ ok: false, error: 'quota' }, daVote_(u.s));
     // Hủy vote: xóa hẳn dòng khỏi Sheet, xóa từ dưới lên để số dòng phía trên không bị lệch
-    rut.map(id => cua[id]).sort((a, b) => b - a).forEach(i => sh.deleteRow(i));
+    rut.map(id => cua[id]).concat(trung).sort((a, b) => b - a).forEach(i => sh.deleteRow(i));
     if (moi.length) {
       const cuoi = sh.getLastRow(), thieu = cuoi + moi.length - sh.getMaxRows();
       if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 500); // Sheet hết dòng trống thì nối thêm
@@ -378,24 +378,22 @@ function tabNV_() {
   return tab_(TAB.nv);
 }
 /** Viết hoa, bỏ khoảng trắng để gõ "dmx 01" hay "DMX01" đều như nhau. */
-function chuanMa_(m) { return String(m === undefined || m === null ? '' : m).replace(/[\s|]+/g, '').toUpperCase().slice(0, 40); }
+function chuanMa_(m) { return String(m === undefined || m === null ? '' : m).normalize('NFKC').replace(/[\s|\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]+/g, '').toUpperCase().slice(0, 40); }
+/** Một người chỉ có một danh tính để vote: 00123 và 123 là cùng một mã, vì Excel hay làm rơi số 0 ở đầu. */
+function goc_(ma) { return /^\d+$/.test(ma) ? ma.replace(/^0+(?=\d)/, '') : ma; }
 /** [[mã, họ tên], …] theo đúng thứ tự trong Sheet. Lưu tạm 5 phút để nhiều người đăng nhập cùng lúc vẫn nhanh. */
 function nhanVien_() {
   const cache = CacheService.getScriptCache(), san = cache.get('nv');
   if (san) return JSON.parse(san);
   const sh = tabNV_(), n = sh.getLastRow() - 1, co = {};
   const ds = (n > 0 ? sh.getRange(2, 1, n, 2).getValues() : []).map(r => [chuanMa_(r[0]), String(r[1]).trim()])
-    .filter(r => r[0] && !co[r[0]] && (co[r[0]] = true));
+    .filter(r => r[0] && !co[goc_(r[0])] && (co[goc_(r[0])] = true));
   try { if (ds.length) cache.put('nv', JSON.stringify(ds), 300); } catch (e) { /* danh sách quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
   return ds;
 }
-/** Tìm đúng mã; nếu Excel làm rơi số 0 ở đầu (00123 thành 123) thì vẫn nhận, miễn chỉ khớp một người. */
 function timNV_(ma, ds) {
-  const m = chuanMa_(ma); if (!m) return null;
-  const dung = ds.filter(r => r[0] === m)[0]; if (dung) return dung;
-  if (!/^\d+$/.test(m)) return null;
-  const rut = x => x.replace(/^0+(?=\d)/, ''), gan = ds.filter(r => /^\d+$/.test(r[0]) && rut(r[0]) === rut(m));
-  return gan.length === 1 ? gan[0] : null;
+  const m = goc_(chuanMa_(ma));
+  return m ? ds.filter(r => goc_(r[0]) === m)[0] || null : null;
 }
 function ghiNV_(ds) {
   const sh = tabNV_(), cu = sh.getLastRow() - 1, thieu = ds.length + 1 - sh.getMaxRows();
@@ -417,11 +415,11 @@ function luuNhanVien_(q) {
   return coKhoa_(() => {
     CacheService.getScriptCache().remove('nv');
     const ds = q.mode === 'thay' ? [] : nhanVien_(), vt = {};
-    ds.forEach((r, i) => vt[r[0]] = i);
+    ds.forEach((r, i) => vt[goc_(r[0])] = i);
     let them = 0, sua = 0;
     vao.forEach(r => {
-      const i = vt[r[0]];
-      if (i === undefined) { vt[r[0]] = ds.length; ds.push(r); them++; }
+      const g = goc_(r[0]), i = vt[g];
+      if (i === undefined) { vt[g] = ds.length; ds.push(r); them++; }
       else if (r[1] && ds[i][1] !== r[1]) { ds[i][1] = r[1]; sua++; }
     });
     ghiNV_(ds);
@@ -430,10 +428,10 @@ function luuNhanVien_(q) {
 }
 function xoaNhanVien_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
-  const bo = {}; (q.codes || []).forEach(m => bo[chuanMa_(m)] = true);
+  const bo = {}; (q.codes || []).forEach(m => bo[goc_(chuanMa_(m))] = true);
   return coKhoa_(() => {
     CacheService.getScriptCache().remove('nv');
-    const cu = nhanVien_(), con = cu.filter(r => !bo[r[0]]);
+    const cu = nhanVien_(), con = cu.filter(r => !bo[goc_(r[0])]);
     ghiNV_(con);
     return 'Đã xóa ' + (cu.length - con.length) + ' người';
   });
@@ -509,10 +507,11 @@ function daVote_(sub) {
 
 /** Xếp hạng theo tổng số vote; bằng vote thì đồng hạng. */
 function tongHop_(cfg) {
-  const dem = {}, nguoi = {};
+  const dem = {}, nguoi = {}, co = {};
   let tong = 0;
   bang_(TAB.phieu, 7).forEach(r => {
-    if (!r[0] || r[6] === DA_DOI) return;
+    if (!r[0] || r[6] === DA_DOI || co[r[0]]) return; // mỗi mã nhân viên chỉ tính một vote cho một tờ
+    co[r[0]] = true;
     const id = String(r[2]).trim();
     tong++; dem[id] = (dem[id] || 0) + 1; nguoi[String(r[0]).split('|')[1]] = 1;
   });
@@ -547,9 +546,9 @@ function docPhien_(s) {
   if (a.length !== 2 || ky_(a[0]) !== a[1]) return null;
   const u = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(a[0])).getDataAsString('UTF-8'));
   if (u.k !== 'nv' || !(u.x > Date.now())) return null; // phiên đăng nhập bằng Gmail của bản cũ không còn dùng
-  const nv = nhanVien_().filter(r => r[0] === u.e)[0]; // đã bị xóa khỏi danh sách thì không vote được nữa
+  const nv = timNV_(u.e, nhanVien_()); // đã bị xóa khỏi danh sách thì không vote được nữa
   if (!nv) return null;
-  u.n = nv[1] || nv[0];
+  u.s = 'NV:' + goc_(nv[0]); u.e = nv[0]; u.n = nv[1] || nv[0]; // vote luôn gắn với mã, không gắn với máy hay lần đăng nhập
   return u;
 }
 
