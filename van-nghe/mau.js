@@ -29,6 +29,6 @@ window.MAU = (() => {
     if (a === 'setOpen') { D.settings.open = d.open; return qt() }
     const rows = cfg().items.map(p => { const x = phieu.filter(y => y.p === p.id).map(y => y.d), total = x.reduce((m, y) => m + y, 0); return {id: p.id, name: p.name, unit: p.unit, n: x.length, total, avg: x.length ? total / x.length : 0, dist: [5, 6, 7, 8, 9, 10].map(k => x.filter(y => y === k).length)} }).sort((x, y) => y.avg - x.avg);
     rows.forEach((r, i) => r.rank = !r.n ? null : i && rows[i - 1].avg === r.avg ? rows[i - 1].rank : i + 1);
-    return {ok: true, rows, count: phieu.length, voters: new Set(phieu.map(x => x.u)).size};
+    return {ok: true, thu: true, rows, count: phieu.length, voters: new Set(phieu.map(x => x.u)).size};
   };
 })();

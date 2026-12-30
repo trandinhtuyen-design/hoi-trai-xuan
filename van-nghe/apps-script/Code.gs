@@ -9,11 +9,14 @@ const COT_PHIEU = ['Khóa', 'Ngày giờ chấm', 'Mã', 'Tiết mục', 'Mã nh
 const COT_NV = ['Mã NV', 'Họ tên'];
 const COT_TM = ['Mã', 'Tên tiết mục', 'Đội biểu diễn', 'Hiển thị', 'Giới thiệu', 'Ảnh'];
 const DIEM = [5, 6, 7, 8, 9, 10];
+// Thời gian chấm thử: đến hết 23:59 ngày 3/1/2027, điểm tự xóa lúc 00:00 mỗi ngày. Từ 00:00 ngày 4/1/2027 trở đi điểm được giữ, không tự xóa nữa.
+const HET_THU = '2027-01-04T00:00:00+07:00';
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập
 
 /* ---------- Cài đặt & menu ---------- */
 
 function onOpen() {
+  try { donDiemThu_(); } catch (e) { console.error(e); }
   SpreadsheetApp.getUi().createMenu('Văn Nghệ')
     .addItem('Cập nhật tab Kết quả', 'capNhatKetQua')
     .addItem('Xóa hết phiếu chấm thử', 'xoaPhieuThu')
@@ -84,6 +87,7 @@ function doPost(e) {
 }
 
 function boot_(q) {
+  try { donDiemThu_(); } catch (e) { console.error(e); }
   const kq = { ok: true, config: congKhai_(cauHinh_()) };
   const u = docPhien_(q.session);
   if (u) { kq.user = { code: u.c, name: u.n }; Object.assign(kq, daCham_(u.s)); }
@@ -202,7 +206,7 @@ function congMo_() {
 
 function results_(q) {
   const cfg = cauHinh_(), sai = saiMa_(q, cfg);
-  return sai || Object.assign({ ok: true }, tongHop_(cfg));
+  return sai || Object.assign({ ok: true, thu: Date.now() < new Date(HET_THU).getTime() }, tongHop_(cfg));
 }
 
 /** Từng phiếu: ai chấm, tiết mục nào, mấy điểm, lúc nào (đến giây). */
@@ -337,12 +341,39 @@ function congKhai_(c) {
 
 /* ---------- Phiếu chấm & kết quả ---------- */
 
+/** Phiếu chấm trước mốc này là phiếu thử của ngày cũ: đầu ngày hôm nay, nhưng không bao giờ muộn hơn lúc hết hạn thử. */
+function mocThu_() {
+  const homNay = new Date(Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd') + 'T00:00:00+07:00').getTime();
+  return Math.min(homNay, new Date(HET_THU).getTime());
+}
+
+/**
+ * Xóa hẳn phiếu thử của các ngày cũ khỏi Sheet. Chạy ở lượt truy cập đầu tiên sau 00:00 và khi mở Sheet;
+ * trước lúc đó phieu_ cũng đã bỏ qua các phiếu này nên kết quả luôn đúng từ 00:00.
+ */
+function donDiemThu_() {
+  const cache = CacheService.getScriptCache(), moc = mocThu_(), khoa = 'don' + moc;
+  if (cache.get(khoa)) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return;
+  try {
+    const sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
+    let n = 0; // phiếu ghi nối theo thời gian nên phiếu cũ luôn nằm liền nhau ở trên cùng
+    while (n < ds.length && (ds[n][1] === '' || new Date(ds[n][1]).getTime() < moc)) n++;
+    if (n) {
+      if (sh.getMaxRows() - 1 <= n) sh.insertRowsAfter(sh.getMaxRows(), 500);
+      sh.deleteRows(2, n); SpreadsheetApp.flush(); capNhatKetQua();
+    }
+    cache.put(khoa, '1', 21600);
+  } finally { lock.releaseLock(); }
+}
+
 /** Mọi phiếu hợp lệ: chấm bằng mã nhân viên, mỗi người mỗi tiết mục chỉ tính phiếu đầu tiên. Phiếu chấm thử bằng Gmail của bản cũ không được tính. */
 function phieu_() {
-  const co = {}, ds = [];
+  const co = {}, ds = [], moc = mocThu_();
   bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
     const k = String(r[0]), d = Number(r[6]);
-    if (k.indexOf('|NV:') < 0 || co[k] || DIEM.indexOf(d) < 0) return;
+    if (k.indexOf('|NV:') < 0 || co[k] || DIEM.indexOf(d) < 0 || !(new Date(r[1]).getTime() >= moc)) return;
     co[k] = true; ds.push({ p: k.split('|')[0], s: k.split('|')[1], d: d, t: r[1] ? new Date(r[1]).getTime() : 0, m: String(r[4]), n: String(r[5]) });
   });
   return ds;

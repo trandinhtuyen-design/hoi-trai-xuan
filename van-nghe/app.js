@@ -176,7 +176,7 @@ async function mucKQ(ngam) {
   const k = await api('results', {pin});
   if (location.hash !== '#quan-tri' || muc !== 'kq' || !$('#khung')) return;
   if (!k.ok) { if (!ngam) khung(loi(k.error)); return }
-  khung(`<div class="dong"><div class="so"><div><b>${so(k.voters)}</b>người chấm</div><div><b>${so(k.count)}</b>lượt chấm</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>
+  khung(`<div class="dong"><div class="so"><div><b>${so(k.voters)}</b>người chấm</div><div><b>${so(k.count)}</b>lượt chấm</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>${k.thu ? '<p class="baothu"><b>Đang chấm thử.</b> Điểm tự xóa lúc 00:00 mỗi ngày đến hết 3/1/2027. Từ 4/1/2027 điểm được giữ lại.</p>' : ''}
     <ol class="bxh">${k.rows.map(r => `<li class="${r.rank && r.rank <= 3 ? 'top' : ''}"><span class="h">${r.rank || '–'}</span><div><b>${esc(r.name)}</b>${r.unit ? `<small class="hm"> · ${esc(r.unit)}</small>` : ''}<div class="thanhd"><i style="width:${r.avg * 10}%"></i></div><div class="phanbo">${DIEM.map((d, i) => `<span><b>${so(r.dist[i])}</b>${d}đ</span>`).join('')}</div></div><div class="d">${r.n ? r.avg.toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '–'}<small>${so(r.n)} lượt</small><small>tổng ${so(r.total)}</small></div></li>`).join('')}</ol>`);
   clearInterval(hen); hen = setInterval(() => document.hidden || mucKQ(true), 20000);
 }
