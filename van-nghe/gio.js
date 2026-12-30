@@ -8,10 +8,10 @@ window.canhXuan = canh => {
   // Hai bố cục: máy tính và điện thoại. Tọa độ tính theo tỷ lệ của ảnh; r = cao / rộng
   // day: dây đèn, vom: bóng viền vòm, chan: bóng chân sân khấu, ld: lồng đèn dưới cỏ, dau: đèn dầu trong lều, ng: ba người [tỷ lệ, chân y, x của từng người]
   const CANH = {
-    rong: {anh: 'canh-rong', r: .47, lua: [.187, .925, .052, .30], trang: [.715, .088, .034], pha: [[.390, .424, -.30], [.607, .4255, .30]], roi: [[.4125, .447, 2.62], [.5815, .442, 3.66]], tam: [.5, .60, .17],
+    rong: {anh: 'canh-rong', r: .47, lua: [.182, .918, .050, .30], lt: [.1825, .915, .166], trang: [.715, .088, .034], pha: [[.390, .424, -.30], [.607, .4255, .30]], roi: [[.4125, .447, 2.62], [.5815, .442, 3.66]], tam: [.5, .60, .17],
       ng: [.235 / 1600, 589 / 752, [660 / 1600, 800 / 1600, 945 / 1600]], ld: [[1402 / 1600, 668 / 752, .0235], [1217 / 1600, 708 / 752, .0195], [1465 / 1600, 708 / 752, .021]], dau: [[.0488, .725], [.2006, .725], [.8075, .727], [.953, .726]],
       day: [[0.0069,0.5093],[0.0275,0.496],[0.0481,0.4787],[0.0769,0.4867],[0.0944,0.508],[0.1138,0.5279],[0.1388,0.5439],[0.1631,0.5505],[0.1806,0.5492],[0.1975,0.5399],[0.2213,0.5439],[0.2369,0.5585],[0.2494,0.5678],[0.26,0.5705],[0.2712,0.5718],[0.2869,0.5665],[0.2956,0.5652],[0.3044,0.5545],[0.3156,0.5426],[0.3262,0.5293],[0.3381,0.512],[0.34,0.5745],[0.35,0.4894],[0.6519,0.5093],[0.6531,0.5745],[0.6637,0.5293],[0.6763,0.5452],[0.6906,0.5585],[0.7013,0.5678],[0.7156,0.5745],[0.7306,0.5771],[0.7462,0.5745],[0.7581,0.5691],[0.7725,0.5585],[0.7863,0.5439],[0.8094,0.5412],[0.8263,0.5519],[0.8431,0.5545],[0.8712,0.5452],[0.8956,0.5279],[0.9113,0.512],[0.9269,0.4934],[0.9544,0.488],[0.9769,0.5053],[0.9925,0.5133]], vom: [[0.3331,0.6862],[0.3331,0.7114],[0.3331,0.7367],[0.3337,0.6383],[0.3337,0.6622],[0.3344,0.6197],[0.3369,0.5984],[0.6562,0.5984],[0.6581,0.6197],[0.6587,0.6383],[0.6594,0.6622],[0.6594,0.6862],[0.6594,0.7114],[0.6594,0.7367]], chan: [[0.285,0.8218],[0.3063,0.8271],[0.3312,0.8298],[0.3594,0.8311],[0.3881,0.8311],[0.61,0.8311],[0.6388,0.8311],[0.6675,0.8298],[0.6906,0.8285],[0.7056,0.8231]]},
-    dt: {anh: 'canh-dt', r: 1049 / 1262, lua: [.163, .915, .078, .215], trang: [.655, .055, .046], pha: [[.361, .491, -.32], [.634, .489, .32]], roi: [[.3906, .5005, 2.62], [.602, .5005, 3.66]], tam: [.498, .625, .22],
+    dt: {anh: 'canh-dt', r: 1049 / 1262, lua: [.168, .902, .070, .215], lt: [.1685, .897, .208], trang: [.655, .055, .046], pha: [[.361, .491, -.32], [.634, .489, .32]], roi: [[.3906, .5005, 2.62], [.602, .5005, 3.66]], tam: [.498, .625, .22],
       ng: [.246 / 1262, 791 / 1049, [506 / 1262, 626 / 1262, 780 / 1262]], ld: [[1124 / 1262, 896 / 1049, .0295], [938 / 1262, 930 / 1049, .0255], [1186 / 1262, 933 / 1049, .027]], dau: [[.0959, .7005], [.896, .7005]],
       day: [[0.0,0.571],[0.0293,0.5663],[0.0547,0.5539],[0.08,0.5386],[0.1149,0.5386],[0.1331,0.5529],[0.1537,0.5653],[0.1727,0.5739],[0.191,0.5796],[0.2068,0.5815],[0.2219,0.5825],[0.2401,0.5796],[0.2599,0.5729],[0.2726,0.5663],[0.2853,0.5596],[0.2987,0.55],[0.3122,0.5367],[0.6823,0.5367],[0.6918,0.5491],[0.706,0.5605],[0.7195,0.5682],[0.7338,0.5758],[0.7536,0.5815],[0.7726,0.5825],[0.7932,0.5796],[0.8114,0.5739],[0.836,0.5634],[0.8574,0.551],[0.8772,0.5377],[0.9113,0.5357],[0.9358,0.55],[0.9572,0.5596],[0.9826,0.5672]], vom: [[0.2861,0.7159],[0.2868,0.6597],[0.2868,0.6778],[0.2868,0.6969],[0.2876,0.6425],[0.29,0.6282],[0.2924,0.6139],[0.2971,0.5968],[0.6957,0.5968],[0.7005,0.6139],[0.7036,0.6282],[0.7052,0.6425],[0.706,0.6597],[0.706,0.6778],[0.7068,0.6969],[0.7068,0.7169]], chan: [[0.2338,0.7836],[0.2567,0.7874],[0.2853,0.7903],[0.3193,0.7912],[0.3558,0.7912],[0.6418,0.7922],[0.6791,0.7922],[0.7147,0.7912],[0.7425,0.7884],[0.7599,0.7846]]}
   };
@@ -47,19 +47,19 @@ window.canhXuan = canh => {
       o=vec4(c,1.);
     }else if(K<2.5){                                       // cảnh trại, trời để trong suốt
       vec2 p=uv; float r=R.y/R.x; 
-      vec2 f=vec2((p.x-L.x)/L.z,(L.y-p.y)/L.w); float mk=smoothstep(.95,.35,abs(f.x)/max(.82-.62*f.y,.05))*smoothstep(.16,.42,f.y)*smoothstep(1.0,.72,f.y); // ôm sát ngọn lửa, không làm méo lều phía sau
-     
-      vec2 dl=mk<=0.?vec2(0.):vec2(fb(vec2(f.x*2.4,f.y*2.2-t*1.25))-.5,fb(vec2(f.x*2.1+9.,f.y*1.7-t*1.05))-.5);
-      p+=mk*vec2(dl.x*L.z*.55*(.4+f.y),dl.y*L.w*.24); // ngọn lửa cuộn lên
       vec4 c=texture(T,p); float B=bap(),dd=length(vec2(uv.x-L.x,(uv.y-L.y+.06)*r));
       float am=smoothstep(.05,.45,c.r-c.b*.6); c.rgb*=1.+(B-.5)*(.38*exp(-dd*9.))*(.35+.65*am); // ánh lửa hắt lên cỏ, lều
-      if(abs(f.x)<1.2&&f.y>.05&&f.y<1.15){ // chỉ tính ở vùng đống lửa cho nhẹ máy
-      float hot=mk*smoothstep(.45,.85,c.r)*smoothstep(.2,.5,c.g); c.rgb*=1.+hot*(.55*fb(vec2(f.x*3.,f.y*2.6-t*1.6))-.22);
-      float lx=f.x+.16*f.y*sin(t*1.1)+.22*f.y*(fb(vec2(f.y*1.6-t*1.0,3.))-.5),n=fb(vec2(lx*2.6,f.y*1.7-t*1.35)),w=1.-abs(lx)*(1.25+1.7*f.y); // lớp lửa sống chồng lên
-      float F=smoothstep(.34,1.,n*1.35+w*.50-f.y*.86)*smoothstep(.10,.34,f.y)*step(0.,w)*smoothstep(0.,.45,w)*smoothstep(1.12,.55,f.y);
-      vec3 fl=mix(vec3(.95,.20,.02),vec3(1.,.62,.12),smoothstep(.1,.6,F)); fl=mix(fl,vec3(1.,.93,.62),smoothstep(.55,1.,F));
-      c.rgb=1.-(1.-min(c.rgb,1.))*(1.-fl*F*.85); c.a=max(c.a,F*.9); }
+      vec2 th=vec2((uv.x-L.x)/L.z,(uv.y-L.y+.012)/.055); float hg=exp(-dot(th,th)*.9)*smoothstep(.30,.75,c.r-c.b); // than hồng thở chậm theo từng vùng
+      c.rgb*=1.+hg*(.85*nz(vec2(uv.x*150.,uv.y*110.)+t*vec2(.25,.55))-.22+.30*(B-.5));
       o=vec4(min(c.rgb,1.)*1.,c.a);
+    }else if(K>5.5){                                       // lửa trại: 96 khung nhiệt độ tính sẵn từ mô phỏng khí nóng, nối vòng liền mạch
+      float x=C.y>0.?uv.x:1.-uv.x,k=mod(t*30.+C.x,96.),i0=floor(k),fr=k-i0,h=clamp((.905-uv.y)/.86,0.,1.1),dy=(3.6+7.4*pow(h,.8))/422.;
+      vec2 n=vec2(12.,8.),a0=vec2(mod(i0,12.),floor(i0/12.)); float i1=mod(i0+1.,96.); vec2 a1=vec2(mod(i1,12.),floor(i1/12.));
+      float t0=textureLod(T,(a0+clamp(vec2(x,uv.y+dy*fr),.004,.996))/n,0.).r,t1=textureLod(T,(a1+clamp(vec2(x,uv.y-dy*(1.-fr)),.004,.996))/n,0.).r; // bù chuyển động giữa hai khung cho mượt
+      float v=pow(mix(t0,t1,fr),1.25)*1.18*C.z; v*=smoothstep(.945,.80,uv.y)*.55+.45*smoothstep(.93,.885,uv.y);
+      float w=smoothstep(.10,.95,v); // đỏ sẫm ở mép, cam, vàng rồi trắng ở lõi
+      vec3 c=mix(vec3(.62,.07,.0),vec3(1.,.36,.03),smoothstep(.0,.30,w)); c=mix(c,vec3(1.,.72,.20),smoothstep(.26,.58,w)); c=mix(c,vec3(1.,.96,.78),smoothstep(.55,.92,w));
+      float a=smoothstep(.07,.42,v); o=vec4(c*a,a*(.42+.34*w))*A;
     }else if(K>4.5){                                       // ngọn lửa trong lồng đèn, C.w: pha riêng của từng lồng đèn
       vec2 f=(uv-.5)*2.; float a=C.w,T=t+a*7.,b=.62+.24*sin(T*1.7)+.14*sin(T*4.3+1.)*sin(T*2.6),d=length(f);
       vec3 c=vec3(1.,.30,.07)*smoothstep(1.02,.15,d)*(.30+.55*b);                     // vải lồng đèn hồng lên
@@ -200,6 +200,8 @@ window.canhXuan = canh => {
     for (const [i, [x, y, r]] of c.ld.entries()) { const z = r * W, T = t + i * 2.3, b = .62 + .24 * Math.sin(T * 1.7) + .14 * Math.sin(T * 4.3 + 1) * Math.sin(T * 2.6); ve(null, X(x) - z, Y(y) - z * .95, z * 2, z * 1.9, {k: 5, mo: .72, mau: [1, 1, 1, i * 2.3 / 7]}); ve(anh.lua1, X(x) - z * 3.2, Y(y) - z * 2.6, z * 6.4, z * 6.4, {mo: .16 + .24 * b}) }
     for (const [i, [x, y]] of c.dau.entries()) { const b = nhip(t * 2.3 + i * 1.9) * .6 + nhip(t * 5.1 + i) * .4, z = W * (hep ? .10 : .066); ve(anh.lua1, X(x) - z / 2, Y(y) - z / 2, z, z, {mo: .16 + .34 * b}) }
     { const [x, y, w, h] = c.lua, b = .5 + .25 * Math.sin(t * 2.3) + .15 * Math.sin(t * 3.7 + 1) + .1 * Math.sin(t * 6.1 + 2), z = W * w * 7; ve(anh.lua1, X(x) - z / 2, Y(y - h * .42) - z / 2, z, z, {mo: .20 + .16 * b});
+      { const fw = W * c.lt[2], fh = fw * 232 / 176, fx = X(c.lt[0]), fy = Y(c.lt[1]); thuong(); // hai lớp lửa lệch nhịp cho dày và không thấy lặp
+        ve(anh.lua, fx - fw * .47, fy - fh * .905 * .86, fw * .94, fh * .86, {k: 6, mo: .60, mau: [41, -1, .90, 0]}); ve(anh.lua, fx - fw / 2, fy - fh * .905, fw, fh, {k: 6, mo: 1, mau: [0, 1, 1, 0]}); cong() }
       for (const e of TAN) { // tàn lửa bốc lên, chao theo gió rồi tắt dần
         const k = (e.p + t * e.v) % 1, cao = k * e.c * ih * (hep ? .52 : .66), lech = W * w * (e.x * .55 * (1 - k * .5) + .9 * k * Math.sin(t * .55 + e.l) + .35 * k * gust(t * .8 + e.l)), z = W * (hep ? .0105 : .0062) * e.s * (1 - k * .45);
         ve(anh.tan, X(x) + lech - z / 2, Y(y - h * .45) - cao - z / 2, z, z, {mo: Math.min(1, k * 9) * (1 - k) ** 1.1 * (.62 + .38 * Math.sin(t * 5 + e.l * 3))});
@@ -227,7 +229,7 @@ window.canhXuan = canh => {
   }
   const bat = () => { const nen = !document.hidden && thay && W; if (nen && !chay) { chay = true; truoc = 0; id ||= requestAnimationFrame(lap) } else if (!nen) chay = false };
   const tai = n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = n + '.webp' + PB });
-  const TEN = {troi: 'troi-dem', dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', m1: 'may-1', m3: 'may-3', trang: 'trang', ng: 'nguoi'};
+  const TEN = {troi: 'troi-dem', dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', m1: 'may-1', m3: 'may-3', trang: 'trang', ng: 'nguoi', lua: 'lua'};
   const napCanh = async () => { const k = mq.matches ? 'dt' : 'rong'; if (!anh[k]) anh[k] = nap(await tai(CANH[k].anh)) }; // chỉ tải bố cục đang cần
   Promise.all([napCanh(), ...Object.entries(TEN).map(async ([k, n]) => { const i = await tai(n); anh[k] = nap(i, k === 'troi' ? gl.MIRRORED_REPEAT : undefined) })]).then(() => {
     anh.sang = nap(quang([0, '#DCE6FFB0'], [.25, '#AFC4FF50'], [1, '#8FA8FF00']));
