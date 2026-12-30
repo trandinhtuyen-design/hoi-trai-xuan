@@ -79,3 +79,5 @@ a{color:var(--troi)}
 @media screen and (max-width:640px){.dau2{padding:15px 17px 12px}.luoi .t{margin:0 13px;width:calc(100% - 26px)}.luoi .od{padding:13px 13px 18px}.diem{gap:5px}.diem button{height:49px}.to{padding:22px 19px}.dnhap{padding:23px 21px 26px}.luot{padding:14px 17px}.canh h1{font-size:min(7.7vw,48px)}}
 @media screen and (prefers-reduced-transparency:reduce){.to,.luot,.luoi li,dialog,#nhac{background:#2b1238!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @media print{.thu{display:none}.to{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+@media screen{.canh.chukinh h1{opacity:0}}
