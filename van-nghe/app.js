@@ -112,7 +112,7 @@ function oDiem(b) {
   const d = S.diem[b.id], c = S.chon[b.id], g = S.gui[b.id];
   if (!d && !S.cfg.open) return '<p class="nhanl">Chưa chấm</p>';
   return `<div class="diem" role="group" aria-label="Điểm cho ${esc(b.name)}">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm" aria-pressed="${n === (d || c)}" ${d || g ? 'disabled' : ''}>${n}</button>`).join('')}</div>` +
-    (d ? `<p class="daghi">${DAU}Đã ghi nhận ${d} điểm</p>` : c ? `<button type="button" class="btn xn" data-xn ${g ? 'disabled' : ''}>${g ? 'Đang ghi nhận…' : 'Xác Nhận'}</button><p class="nhanl">Bạn chọn <b>${c} điểm</b>. Xác nhận rồi thì không sửa được.</p>${S.loi[b.id] ? loi(S.loi[b.id]) : ''}` : '');
+    (d ? `<p class="daghi">${DAU}Đã ghi nhận ${d} điểm</p>` : c ? `<button type="button" class="btn xn" data-xn ${g ? 'disabled' : ''}>${g ? 'Đang ghi nhận…' : 'Xác Nhận'}</button><p class="nhanl">Bạn đã chọn <b>${c} điểm</b>.<br>Xác nhận rồi thì không sửa được.</p>${S.loi[b.id] ? loi(S.loi[b.id]) : ''}` : '');
 }
 function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi, ảnh không nháy
   for (const l of $$('[data-li]')) { const b = S.cfg.items.find(p => p.id === l.dataset.li); if (!b || id && b.id !== id) continue; l.classList.toggle('roi', !!S.diem[b.id]); l.querySelector('.od').innerHTML = oDiem(b) }
