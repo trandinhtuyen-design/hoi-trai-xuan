@@ -177,7 +177,7 @@ function khoaGhi_(viec) {
 /**
  * Ghi một điểm. Cả khán giả thường chấm cùng lúc khi tiết mục vừa xong, nên không khóa chung cả bảng:
  * appendRow ghi nối an toàn khi nhiều người gửi một lúc. Nếu một người gửi từ hai máy đúng cùng thời điểm
- * mà lọt hai dòng thì chỉ dòng đầu tiên được tính (xem phieu_), nên điểm đã chấm không bao giờ đổi được.
+ * mà lọt hai dòng thì chỉ dòng đầu tiên được tính (xem phieu_), dòng sau bị xóa ngay và máy gửi sau được báo là đã chấm rồi.
  */
 function cham_(q) {
   const u = docPhien_(q.session);
@@ -189,13 +189,24 @@ function cham_(q) {
   if (cu.scores[p.id]) return Object.assign(cu.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, cu); // gửi lại vì mạng yếu thì báo đã ghi
   tab_(TAB.phieu).appendRow([p.id + '|' + u.s, new Date(), p.id, chu_(p.name), chu_(u.c), chu_(u.n), d]);
   SpreadsheetApp.flush();
+  try { xoaTrung_(p.id + '|' + u.s); } catch (err) { console.error(err); } // chưa xóa được thì phieu_ vẫn chỉ tính dòng đầu
 
   const cache = CacheService.getScriptCache();
   if (!cache.get('kq')) {
     cache.put('kq', '1', 60);
     try { capNhatKetQua(); } catch (err) { console.error(err); } // điểm đã lưu, lỗi bảng tổng hợp không ảnh hưởng
   }
-  return Object.assign({ ok: true }, daCham_(u.s));
+  const moi = daCham_(u.s);
+  return Object.assign(moi.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, moi);
+}
+
+/** Mỗi mã nhân viên chỉ còn đúng một dòng cho mỗi tiết mục: giữ dòng ghi trước, xóa các dòng sau. */
+function xoaTrung_(khoa) {
+  const tim = () => bang_(TAB.phieu, 1).map((r, i) => String(r[0]) === khoa ? i + 2 : 0).filter(Boolean);
+  if (tim().length < 2) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try { tim().slice(1).reverse().forEach(d => tab_(TAB.phieu).deleteRow(d)); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
 }
 
 /** Đọc thẳng ô đóng/mở trong Sheet, không qua bộ nhớ tạm, để đóng cổng là có hiệu lực ngay. */
@@ -374,7 +385,7 @@ function phieu_() {
   bang_(TAB.phieu, COT_PHIEU.length).forEach(r => {
     const k = String(r[0]), d = Number(r[6]);
     if (k.indexOf('|NV:') < 0 || co[k] || DIEM.indexOf(d) < 0 || !(new Date(r[1]).getTime() >= moc)) return;
-    co[k] = true; ds.push({ p: k.split('|')[0], s: k.split('|')[1], d: d, t: r[1] ? new Date(r[1]).getTime() : 0, m: String(r[4]), n: String(r[5]) });
+    co[k] = true; ds.push({ p: k.slice(0, k.indexOf('|')), s: k.slice(k.indexOf('|') + 1), d: d, t: r[1] ? new Date(r[1]).getTime() : 0, m: String(r[4]), n: String(r[5]) });
   });
   return ds;
 }
