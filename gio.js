@@ -30,7 +30,7 @@ window.canhXuan = canh => {
     q=p; uv=U.xy+a*U.zw; gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0,1);
   }`;
   const FS = `#version 300 es
-  precision highp float; in vec2 uv,q; out vec4 o; uniform sampler2D T,M,N; uniform float K,t,A; uniform vec2 S,R; uniform vec4 P;
+  precision highp float; in vec2 uv,q; out vec4 o; uniform sampler2D T,M,N; uniform float K,t,A; uniform vec2 S,R; uniform vec4 P,C;
   float gust(float t){return sin(t*.9)+.5*sin(t*1.7+1.3)+.3*sin(t*2.9);}
   float hs(float n){return fract(sin(n*91.17+3.1)*43758.5);}
   float nz(float x,float N){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hs(mod(i,N)),hs(mod(i+1.,N)),f);} // nhiễu khép vòng quanh mặt trời
@@ -44,6 +44,20 @@ window.canhXuan = canh => {
     }else if(K<1.5){                                       // mặt trời và quầng sáng
       float b=1.+.13*sin(t*.9)+.05*sin(t*2.3),i=1.5*exp(-pow(d/.017,2.))+.80*exp(-d*30./b)+.30*exp(-d*9./b);
       i=min(i,1.); o=vec4(mix(vec3(1.,.84,.45),vec3(1.,.98,.86),smoothstep(.35,1.,i))*i,i*.9);
+    }else if(K>7.5){                                       // logo kính vàng sáng, cùng kiểu với web văn nghệ. T: pháp tuyến, độ dày, nét; N: cảnh phía sau; C: rộng, cao, mép trên, chiều cao hình
+      vec4 m=texture(T,uv); if(m.a<.004) discard; vec2 n=(m.xy*255.-128.)/127.; float d=m.z; vec2 p=vec2(uv.x,1.-uv.y),k=vec2(C.y/C.x,1.)*n*vec2(1.,-1.);
+      vec3 r=vec3(texture(N,p-k*.34).r,texture(N,p-k*.40).g,texture(N,p-k*.46).b); r=vec3(dot(r,vec3(.3,.55,.15)))*vec3(.16,.15,.05); // trời ban ngày rất sáng: chỉ lấy sáng tối, không lấy màu xanh
+      float y=clamp((uv.y-C.z)/C.w,0.,1.),l=length(n),L1=C.x/C.y,q1=uv.x*L1+uv.y*.55; y=y<.57?y/.53:(y-.605)/.395;
+      vec3 v=mix(vec3(1.,.90,.02),vec3(1.,.83,.0),smoothstep(.10,.60,y)); v=mix(v,vec3(1.,.95,.12),smoothstep(.55,1.,y));
+      vec3 c=r*vec3(1.5,1.35,1.15)*(.95-.25*y)+v*mix(.72,.98,y)*(.72+.28*d); c+=vec3(1.,.80,.42)*exp(-pow((y-.90)*4.2,2.))*.30*d;
+      float a=dot(n,normalize(vec2(-.50,-.87))),b=dot(n,normalize(vec2(.50,.87))),vm=smoothstep(.34,.80,l); c+=v*.16; c*=1.-.22*smoothstep(.12,.55,l)*(1.-vm); // rãnh tối trong mép cho thấy độ dày
+      c=mix(c,vec3(1.,.97,.86),vm*(.40+.58*smoothstep(.15,.85,a)+.42*smoothstep(.55,1.,b)));
+      float w=smoothstep(.47,.40,y+.05*sin(uv.x*17.))*smoothstep(.03,.12,y)*smoothstep(.72,.97,d); c+=vec3(1.,.98,.92)*w*(.42-.45*y); // bóng cửa sổ trên mặt kính
+      float x=mod(t*.8,L1+8.)-1.5; c+=vec3(1.,.96,.84)*(.42*exp(-pow((q1-x)*2.4,2.))+.28*exp(-pow((q1-x-.62)*6.,2.)))*(.55+.45*l); // vệt sáng lướt chậm
+      vec3 h=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+uv.x*2.6+n.x*.4+n.y*.25+t*.03)); c=mix(c,c*(.74+.56*h),vm*.42);
+      if(uv.y<.57){ vec2 z=(vec2((uv.x-.5)*L1/C.w,(uv.y-C.z)/C.w-.265))/.262; float R1=length(z); // hình tròn: vòm kính
+        c+=vec3(1.,1.,.90)*(.50*smoothstep(.90,.80,length(z*vec2(1.,1.25)+vec2(0.,.22)))*smoothstep(-.02,-.75,z.y)+.30*smoothstep(.70,.88,R1)*smoothstep(.97,.90,R1)*smoothstep(.35,.95,z.y)); }
+      c.b*=mix(.80,1.,vm); o=vec4(min(c,1.),1.)*m.a*A;
     }else if(K>5.5){                                       // tiêu đề: khối kính lỏng màu hổ phách. T = pháp tuyến của chữ, N = cảnh phía sau, A = cỡ chữ
       vec4 m=texture(T,uv); float cov=m.b; vec2 n=(m.rg*255.-128.)/127.; float h=length(n);
       n+=(.10*vec2(sin(q.x*.06+t*1.3)+.6*sin(q.y*.11-t*1.7),cos(q.y*.09+q.x*.035+t*1.1)))*smoothstep(0.,.25,cov); // mặt kính gợn như nước
@@ -52,14 +66,14 @@ window.canhXuan = canh => {
       float y=clamp((uv.y-.24)/.52,0.,1.); vec3 au=mix(vec3(1.,.90,.50),mix(vec3(1.,.72,.10),vec3(.93,.47,.0),smoothstep(.45,1.,y)),smoothstep(0.,.55,y));
       vec3 l3=clamp((b-.36)*2.1+.44,0.,1.); float l=dot(l3,vec3(.35,.45,.20)); // cảnh phía sau nhìn qua kính màu mật ong: tối thành hổ phách, sáng thành vàng chanh
       vec3 c=mix(mix(vec3(.80,.36,.0),vec3(1.,.70,.06),smoothstep(.0,.45,l)),vec3(1.,.95,.62),smoothstep(.50,1.,l)); c=mix(c,au,.24);
-      c+=(l3-l)*vec3(.40,.0,.06); c*=1.06-.16*y; if(K>6.5)c=mix(vec3(.98,.84,.0),vec3(1.,.96,.10),smoothstep(.1,.8,l)); // logo giữ đúng vàng DMX
+      c+=(l3-l)*vec3(.40,.0,.06); c*=1.06-.16*y;
       vec2 Lp=normalize(S-q); vec3 Ld=normalize(vec3(Lp,.62)),Nn=vec3(n,z);
       c*=1.-vec3(.22,.42,.60)*smoothstep(.35,.80,h)*smoothstep(-.35,.6,-dot(n,Lp)); // mặt khuất nắng sẫm lại cho khối dày
       c+=vec3(1.,.72,.24)*pow(max(-dot(n,Lp),0.),2.2)*smoothstep(1.,.80,h)*1.0; // nắng xuyên qua kính, tụ lại ở mép đối diện
       float qu=q.x-q.y*.55,v0=mod(t*.17,1.7)*(R.x*1.25)-R.x*.12,ve=exp(-pow((qu-v0)/(A*.55),2.)); // vệt sáng lướt ngang chữ
       float g=pow(max(dot(Nn,normalize(Ld+vec3(0.,0.,1.))),0.),70.)*1.1+smoothstep(.20,.0,abs(n.y+.50+.06*sin(t*.9+q.x*.03)))*smoothstep(.5,.1,abs(n.x))*1.0;
       float vi=smoothstep(.84,.97,h)*(.45+.55*smoothstep(-.3,.8,dot(n,Lp))+.35*smoothstep(.5,1.,-dot(n,Lp))); // viền nước sáng quanh nét chữ
-      c=mix(c,vec3(1.,.985,.93),clamp((g+vi*.9)*(K>6.5?.62:1.)+ve*(.14+.6*h),0.,1.));
+      c=mix(c,vec3(1.,.985,.93),clamp((g+vi*.9)+ve*(.14+.6*h),0.,1.));
       c+=(vec3(1.,.15,.45)*smoothstep(.13,.0,abs(h-.62))+vec3(.0,.55,1.)*smoothstep(.13,.0,abs(h-.76)))*.13*(.55+.45*sin(q.x*.05+q.y*.08+t)); // ánh cầu vồng mỏng
       float bg=clamp(texture(T,uv-vec2(0.,A*.055/P.w)).a*.85+.35*m.a,0.,.85)*(1.-cov);
       o=vec4(min(c,1.)*cov+vec3(.01,.05,.16)*bg,cov+bg);
@@ -74,14 +88,15 @@ window.canhXuan = canh => {
       vec2 z=vec2(1584.,672.),p=uv*z,k0=clamp(uv,0.,1.),m=vec2(k0.x,k0.y*.5); // phía trên ảnh là trời kéo dài
       vec3 w=texture(M,m).rgb; float y=texture(M,m+vec2(0.,.5)).r,G=gust(t-p.x*.0012);
       vec2 e=vec2(0.); float h=p.x*.055;
-      e+=w.r*.55*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
+      e+=w.r*.45*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
       float f=sin(dot(p,vec2(.045,.030))-t*2.3)+.6*sin(dot(p,vec2(.021,-.052))-t*1.7),r=sin(t*1.9-p.x*.03+p.y*.02)+.5*G;
-      e+=w.g*vec2(.9,1.2)*f; e.x+=w.b*2.4*r; e.y+=w.b*.8*sin(t*2.4+p.x*.05); // kính dày: chỉ gợn nhẹ như chất lỏng
+      e+=w.g*vec2(1.5,2.1)*f; e.x+=w.b*4.6*r; e.y+=w.b*1.3*sin(t*2.4+p.x*.05);
       vec4 a=texture(T,(p-e)/z); vec3 c=a.rgb; if(uv.y<0.)a=vec4(c=vec3(0.),0.); c*=1.+w.g*(.04*f+.02*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
       c*=.98+.09*smoothstep(.0,1.,sin(dot(q,vec2(.9,.35))/L*6.5-t*.55));
-      float kg=texture(M,clamp((p-e)/z,0.,1.)*vec2(1.,.5)+vec2(0.,.5)).g,x=p.x-p.y*.6,v0=mod(t*150.,2500.)-500.,la=exp(-pow((x-v0)/46.,2.))+.55*exp(-pow((x-v0+110.)/18.,2.)); // vệt sáng quét chéo qua mặt kính
-      float go=kg*smoothstep(.45,.95,min(c.r,min(c.g,c.b*1.25))),ne=.5+.5*sin(t*1.5+p.x*.045+p.y*.07); // gờ kính vốn đã sáng thì lấp lánh thêm
-      c+=a.a*vec3(1.,.97,.90)*(kg*la*.13+go*(la*.50+.16*ne*ne*ne)); c=mix(c,c*c*(3.-2.*c),.25*kg);
+      vec2 kk=texture(M,clamp((p-e)/z,0.,1.)*vec2(1.,.5)+vec2(0.,.5)).gb; float kg=kk.x,vk=kk.y,x=p.x-p.y*.6,v0=mod(t*150.,2500.)-500.; // kg: bảng, bánh chưng thủy tinh; vk: viền kính trên lều vải
+      float la=exp(-pow((x-v0)/46.,2.))+.55*exp(-pow((x-v0+110.)/18.,2.)),mn=min(c.r,min(c.g,c.b*1.15)),ne=.5+.5*sin(t*1.5+p.x*.045+p.y*.07);
+      float go=kg*smoothstep(.45,.95,mn)*.8+vk*smoothstep(.38,.80,mn)*1.25; // chỉ gờ kính vốn đã sáng mới lấp lánh, mặt vải giữ nguyên
+      c+=a.a*vec3(1.,.97,.90)*(kg*la*.10+go*(la*.34+.22*ne*ne*ne)); c+=a.a*vk*smoothstep(.38,.8,mn)*.16*vec3(sin(p.x*.09+p.y*.05+t),sin(p.x*.09+p.y*.05+t+2.1),sin(p.x*.09+p.y*.05+t+4.2)); // ánh cầu vồng mảnh trong viền kính
       o=vec4(clamp(c,vec3(0.),vec3(a.a)),a.a);
     }else{                                                 // tia nắng
       float g=atan(v.y,v.x)/6.28318+.5,b=nz(g*12.+t*.16,12.); // ba lớp tia quay ngược chiều nhau, sáng tối đan xen
@@ -93,7 +108,7 @@ window.canhXuan = canh => {
   }`;
   const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-  const u = Object.fromEntries('P U W G R T M N K t A S'.split(' ').map(n => [n, gl.getUniformLocation(pr, n)]));
+  const u = Object.fromEntries('P U W G R T M N K t A S C'.split(' ').map(n => [n, gl.getUniformLocation(pr, n)]));
   const luoi = (n, m) => { // lưới tam giác, cành hoa cần nhiều ô để uốn mềm
     const p = []; for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) for (const [i, j] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]) p.push((x + i) / n, (y + j) / m);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
@@ -109,8 +124,8 @@ window.canhXuan = canh => {
 
   let W, H, dpr, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0;
   const gust = t => Math.sin(t * .9) + .5 * Math.sin(t * 1.7 + 1.3) + .3 * Math.sin(t * 2.9);
-  const ve = (tx, x, y, w, h, {uv = [0, 0, 1, 1], piv = [.5, .5], rot = 0, gio = 0, ben = 0, rung = 0, t = 0, mo = 1, luoi: o = O1, k = 0} = {}) => {
-    gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k);
+  const ve = (tx, x, y, w, h, {uv = [0, 0, 1, 1], piv = [.5, .5], rot = 0, gio = 0, ben = 0, rung = 0, t = 0, mo = 1, luoi: o = O1, k = 0, mau = [1, 1, 0, 1]} = {}) => {
+    gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k); gl.uniform4fv(u.C, mau);
     if (tx) gl.bindTexture(gl.TEXTURE_2D, tx.x); gl.bindVertexArray(o.vao); gl.drawArrays(gl.TRIANGLES, 0, o.n);
   };
   const MAY = [['m1', .17, .06, .30, 7], ['m2', .12, .02, .70, 11], ['m3', .10, .10, .52, 9], ['m2', .08, .11, .08, 6], ['m3', .13, .01, .02, 13]]; // mây sau núi
@@ -147,11 +162,22 @@ window.canhXuan = canh => {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const x = tao(ra); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     khoi.push({x, n: tao(null), px: x0, py: y0, w, h, k, co, kieu});
   };
+  const dungLogo = (v, g0, D) => { // logo: mặt kính bo cong và bóng đổ
+    const z = v.height, vien = Math.ceil(z * .16 * D), lw = Math.round(v.width * D), lh = Math.round(z * D), w = lw + vien * 2, h = lh + vien * 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const l = c.getContext('2d', {willReadFrequently: true}); l.imageSmoothingQuality = 'high'; l.drawImage(lg, vien, vien, lw, lh);
+    const p = l.getImageData(0, 0, w, h).data, N = w * h, cao = new Float32Array(N), day = Math.max(2.2, z * .036 * D), e = new Uint8Array(N * 4); for (let i = 0; i < N; i++) cao[i] = p[i * 4 + 3] > 127 ? 1e8 : 0; cach(cao, w, h);
+    for (let i = 0; i < N; i++) { const u = 1 - Math.min(1, Math.max(0, Math.sqrt(cao[i]) - .5 + Math.max(0, p[i * 4 + 3] / 255 - .5)) / day); cao[i] = Math.sqrt(1 - u * u) } nhoe(cao, w, h, 1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; let nx = -(cao[y * w + Math.min(w - 1, x + 1)] - cao[y * w + Math.max(0, x - 1)]) * day * .62, ny = -(cao[Math.min(h - 1, y + 1) * w + x] - cao[Math.max(0, y - 1) * w + x]) * day * .62; const q = Math.max(1, Math.hypot(nx, ny)); e[i * 4] = 128 + nx / q * 127; e[i * 4 + 1] = 128 + ny / q * 127; e[i * 4 + 2] = cao[i] * 255; e[i * 4 + 3] = p[i * 4 + 3] }
+    const b = document.createElement('canvas'); b.width = w; b.height = h; const s = b.getContext('2d'); s.shadowColor = '#000'; for (const [bl, dy] of [[z * .10, z * .035], [z * .03, z * .015]]) { s.globalAlpha = .62; s.shadowBlur = bl * D; s.shadowOffsetY = dy * D; s.drawImage(c, 0, 0) }
+    s.globalAlpha = 1; s.shadowColor = 'transparent'; s.globalCompositeOperation = 'source-in'; s.fillStyle = '#021a3c'; s.fillRect(0, 0, w, h);
+    const tao = (d, nd) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); if (nd) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nd); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); for (const [a, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, q); return x };
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const x = tao(e); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    khoi.push({x, n: tao(null), bong: tao(null, b), px: Math.round((v.left - g0.left) * D) - vien, py: Math.round((v.top - g0.top) * D) - vien, w, h, k: D, co: 1, kieu: 8, mau: [w, h, vien / h, lh / h]});
+  };
   const dungChu = () => {
-    chuMoi = false; for (const c of khoi) { gl.deleteTexture(c.x); gl.deleteTexture(c.n) } khoi = []; canh.classList.remove('chukinh', 'logokinh');
+    chuMoi = false; for (const c of khoi) { gl.deleteTexture(c.x); gl.deleteTexture(c.n); if (c.bong) gl.deleteTexture(c.bong) } khoi = []; canh.classList.remove('chukinh', 'logokinh');
     const g0 = canh.getBoundingClientRect(), k = cv.width / W, st = getComputedStyle(h1), co = parseFloat(st.fontSize), chuoi = h1.textContent.trim().toLocaleUpperCase('vi');
-    if (lg?.complete && lg.naturalWidth) { const r = lg.getBoundingClientRect(), le = r.height * .14, x0 = Math.floor((r.left - g0.left - le) * k), y0 = Math.floor((r.top - g0.top - le) * k);
-      if (r.height) { dungKhoi(x0, y0, Math.ceil((r.width + le * 2) * k), Math.ceil((r.height + le * 2) * k), k, r.height * .8, Math.max(2.2, r.height * k * .034), 7, g => { g.imageSmoothingQuality = 'high'; g.drawImage(lg, (r.left - g0.left) * k - x0, (r.top - g0.top) * k - y0, r.width * k, r.height * k) }); canh.classList.add('logokinh') } }
+    if (lg?.complete && lg.naturalWidth) { const v = lg.getBoundingClientRect(), z = v.height; if (z) { dungLogo(v, g0, k); canh.classList.add('logokinh') } }
     if (!chuoi || !co) return;
     const r = document.createRange(), moc = document.createElement('span'); r.selectNodeContents(h1); const hop = r.getBoundingClientRect();
     moc.style.cssText = 'display:inline-block;width:0;height:0'; h1.append(moc); const day = moc.getBoundingClientRect().bottom - g0.top; moc.remove();
@@ -163,9 +189,9 @@ window.canhXuan = canh => {
   };
   const veChu = () => {
     if (chuMoi) dungChu();
-    for (const c of khoi) { const {px, py, w, h, k} = c;
+    for (const c of khoi) { const {px, py, w, h, k} = c; if (c.bong) ve({x: c.bong}, px / k, py / k, w / k, h / k, {mo: .9});
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c.n); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, px, cv.height - py - h, w, h); gl.activeTexture(gl.TEXTURE0); // chụp cảnh ngay phía sau
-      ve(c, px / k, py / k, w / k, h / k, {k: c.kieu, mo: c.co}) }
+      ve(c, px / k, py / k, w / k, h / k, {k: c.kieu, mo: c.co, mau: c.mau || [1, 1, 0, 1]}) }
   };
 
   function khung(gio) {
