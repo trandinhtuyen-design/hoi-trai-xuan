@@ -4,8 +4,10 @@
  * chạy hàm caiDat một lần, rồi Triển khai > Ứng dụng web (Thực thi: Tôi, Truy cập: Bất kỳ ai).
  */
 
-const TAB = { cfg: 'Cấu hình', bao: 'Báo tường', hm: 'Tiêu chí', phieu: 'Lượt vote', kq: 'Kết quả' };
-const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Gmail', 'Họ tên'];
+const TAB = { cfg: 'Cấu hình', bao: 'Báo tường', hm: 'Tiêu chí', phieu: 'Lượt vote', kq: 'Kết quả', nv: 'Nhân viên' };
+const COT_PHIEU = ['Khóa', 'Thời gian', 'Mã báo', 'Tên báo', 'Mã NV', 'Họ tên'];
+const GIO_DAY_DU = 'dd/MM/yyyy HH:mm:ss'; // thời gian vote hiện đủ ngày, giờ, phút, giây
+const COT_NV = ['Mã NV', 'Họ tên']; // danh sách được phép đăng nhập
 const DA_DOI = 'Đã đổi'; // dấu của bản cũ ở cột G; nay vote bị hủy thì xóa hẳn dòng
 const COT_BAO = ['Mã', 'Tên tờ báo', 'Đơn vị thực hiện', 'Hiển thị', 'Chủ đề', 'Nội dung', 'Ảnh'];
 const COT_HM = ['Mã', 'Tiêu chí', 'Diễn giải', 'Hiển thị'];
@@ -32,15 +34,13 @@ function caiDat() {
   const cfgMoi = taoTab_(ss, TAB.cfg, ['Mục', 'Giá trị', 'Ghi chú'], [
     ['Tên hội trại', 'Hội Trại Xuân', 'Dòng chữ lớn trên banner'],
     ['Ảnh banner', '', 'Tải lên ở trang quản trị, hoặc dán link ảnh ngang. Để trống = dùng cảnh xuân có sẵn'],
-    ['Google Client ID', '', 'Lấy ở Google Cloud, dạng ....apps.googleusercontent.com'],
     ['Mở vote', true, 'Bỏ dấu tích để khóa, không nhận thêm vote'],
-    ['Đuôi email cho phép', '', 'Để trống = mọi tài khoản Google. Chỉ nhận Gmail thì ghi: gmail.com'],
     ['Mã quản trị', 'DMX-' + Utilities.getUuid().slice(0, 6), 'Dùng để vào trang quản trị trên web. Ai có mã này đều sửa được nội dung'],
     ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'],
     ['Tỷ lệ vote (%)', TY_LE, 'Số lượt vote mỗi người = tỷ lệ này × số tờ báo đang hiển thị, làm tròn, ít nhất 1'],
   ]);
   const shCfg = ss.getSheetByName(TAB.cfg);
-  if (cfgMoi) shCfg.getRange('B5').insertCheckboxes().setValue(true);
+  if (cfgMoi) shCfg.getRange('B4').insertCheckboxes().setValue(true);
   else { // bản cài cũ: bổ sung các mục còn thiếu, giữ nguyên mục đã có
     const co = shCfg.getRange(1, 1, shCfg.getLastRow(), 1).getValues().map(d => d[0]);
     [['Mở vote', true, 'Đổi TRUE thành FALSE để khóa'], ['Thể lệ', '', 'Hiện khi người xem bấm dấu ? trên web'], ['Tỷ lệ vote (%)', TY_LE, 'Số lượt vote mỗi người = tỷ lệ này × số tờ báo đang hiển thị, làm tròn, ít nhất 1']]
@@ -70,6 +70,7 @@ function caiDat() {
 
   if (taoTab_(ss, TAB.phieu, COT_PHIEU, [])) ss.getSheetByName(TAB.phieu).hideColumns(1);
   taoTab_(ss, TAB.kq, ['Hạng'], []);
+  tabNV_();
   CacheService.getScriptCache().remove('cfg');
   capNhatKetQua();
 }
@@ -116,7 +117,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const ham = { boot: boot_, login: login_, vote: vote_, results: results_,
-      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
+      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, staff: dsNhanVien_, saveStaff: luuNhanVien_, deleteStaff: xoaNhanVien_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -127,18 +128,18 @@ function doPost(e) {
 function boot_(q) {
   const kq = { ok: true, config: congKhai_(cauHinh_()) };
   const u = docPhien_(q.session);
-  if (u) { kq.user = { email: u.e, name: u.n }; Object.assign(kq, daVote_(u.s)); }
+  if (u) { kq.user = { ma: u.e, name: u.n }; Object.assign(kq, daVote_(u.s)); }
   return kq;
 }
 
+/** Đăng nhập bằng mã nhân viên: chỉ mã có trong tab Nhân viên mới vào được. */
 function login_(q) {
-  const cfg = cauHinh_();
-  const t = q.accessToken ? kiemTraTruyCap_(q.accessToken, cfg.clientId) : kiemTraGoogle_(q.idToken, cfg.clientId);
-  if (!t) return { ok: false, error: 'login' };
-  const email = String(t.email).toLowerCase();
-  if (cfg.duoi.length && cfg.duoi.indexOf(email.split('@')[1]) < 0) return { ok: false, error: 'domain', allowed: cfg.duoi };
-  const u = { s: String(t.sub), e: email, n: String(t.name || email), x: Date.now() + GIO_PHIEN * 3600e3 };
-  return Object.assign({ ok: true, session: taoPhien_(u), user: { email: u.e, name: u.n } }, daVote_(u.s));
+  const ds = nhanVien_();
+  if (!ds.length) return { ok: false, error: 'nolist' };
+  const nv = timNV_(q.ma, ds);
+  if (!nv) return { ok: false, error: 'nv' };
+  const u = { k: 'nv', s: 'NV:' + nv[0], e: nv[0], n: nv[1] || nv[0], x: Date.now() + GIO_PHIEN * 3600e3 };
+  return Object.assign({ ok: true, session: taoPhien_(u), user: { ma: u.e, name: u.n } }, daVote_(u.s));
 }
 
 function vote_(q) {
@@ -173,6 +174,7 @@ function vote_(q) {
     if (moi.length) {
       const cuoi = sh.getLastRow(), thieu = cuoi + moi.length - sh.getMaxRows();
       if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 500); // Sheet hết dòng trống thì nối thêm
+      sh.getRange(cuoi + 1, 2, moi.length, 1).setNumberFormat(GIO_DAY_DU);
       sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n)]));
     }
     doi = rut.length > 0;
@@ -216,7 +218,7 @@ function duLieuQT_() {
   const cfg = cauHinh_();
   return { ok: true, config: congKhai_(cfg), papers: cfg.allPapers, criteria: cfg.allCriteria,
            settings: { title: cfg.title, banner: cfg.banner, guide: cfg.guide, open: cfg.open, percent: cfg.percent },
-           votes: Math.max(0, tab_(TAB.phieu).getLastRow() - 1) };
+           votes: Math.max(0, tab_(TAB.phieu).getLastRow() - 1), staff: nhanVien_().length };
 }
 
 function coKhoa_(viec) {
@@ -335,6 +337,78 @@ function dongMoCong_(q) {
   });
 }
 
+/* ---------- Danh sách nhân viên ---------- */
+
+/** Tab Nhân viên; chưa có thì tự tạo, không cần chạy lại caiDat. */
+function tabNV_() {
+  try { return tab_(TAB.nv); } catch (e) { /* bản cài cũ chưa có tab này */ }
+  taoTab_(SS_, TAB.nv, COT_NV, []);
+  tab_(TAB.phieu).getRange(1, 1, 1, COT_PHIEU.length).setValues([COT_PHIEU]); // cột "Gmail" cũ đổi tên thành "Mã NV"
+  tab_(TAB.phieu).getRange(2, 2, tab_(TAB.phieu).getMaxRows() - 1, 1).setNumberFormat(GIO_DAY_DU);
+  return tab_(TAB.nv);
+}
+/** Viết hoa, bỏ khoảng trắng để gõ "dmx 01" hay "DMX01" đều như nhau. */
+function chuanMa_(m) { return String(m === undefined || m === null ? '' : m).replace(/[\s|]+/g, '').toUpperCase().slice(0, 40); }
+/** [[mã, họ tên], …] theo đúng thứ tự trong Sheet. Lưu tạm 5 phút để nhiều người đăng nhập cùng lúc vẫn nhanh. */
+function nhanVien_() {
+  const cache = CacheService.getScriptCache(), san = cache.get('nv');
+  if (san) return JSON.parse(san);
+  const sh = tabNV_(), n = sh.getLastRow() - 1, co = {};
+  const ds = (n > 0 ? sh.getRange(2, 1, n, 2).getValues() : []).map(r => [chuanMa_(r[0]), String(r[1]).trim()])
+    .filter(r => r[0] && !co[r[0]] && (co[r[0]] = true));
+  try { if (ds.length) cache.put('nv', JSON.stringify(ds), 300); } catch (e) { /* danh sách quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
+  return ds;
+}
+/** Tìm đúng mã; nếu Excel làm rơi số 0 ở đầu (00123 thành 123) thì vẫn nhận, miễn chỉ khớp một người. */
+function timNV_(ma, ds) {
+  const m = chuanMa_(ma); if (!m) return null;
+  const dung = ds.filter(r => r[0] === m)[0]; if (dung) return dung;
+  if (!/^\d+$/.test(m)) return null;
+  const rut = x => x.replace(/^0+(?=\d)/, ''), gan = ds.filter(r => /^\d+$/.test(r[0]) && rut(r[0]) === rut(m));
+  return gan.length === 1 ? gan[0] : null;
+}
+function ghiNV_(ds) {
+  const sh = tabNV_(), cu = sh.getLastRow() - 1, thieu = ds.length + 1 - sh.getMaxRows();
+  if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 100);
+  if (cu > 0) sh.getRange(2, 1, cu, 2).clearContent();
+  if (ds.length) sh.getRange(2, 1, ds.length, 2).setValues(ds.map(r => [chu_(r[0]), chu_(r[1])]));
+  CacheService.getScriptCache().remove('nv');
+}
+function dsNhanVien_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  CacheService.getScriptCache().remove('nv'); // sửa tay trong Sheet cũng thấy ngay
+  return { ok: true, list: nhanVien_() };
+}
+/** Nhận danh sách từ file hoặc nhập tay. mode 'thay': bỏ danh sách cũ; còn lại: thêm người mới, mã đã có thì cập nhật họ tên. */
+function luuNhanVien_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const vao = (q.rows || []).map(r => [chuanMa_(r[0]), cat_(r[1], 120)]).filter(r => r[0]);
+  if (!vao.length || vao.length > 20000) return { ok: false, error: 'staff' };
+  return coKhoa_(() => {
+    CacheService.getScriptCache().remove('nv');
+    const ds = q.mode === 'thay' ? [] : nhanVien_(), vt = {};
+    ds.forEach((r, i) => vt[r[0]] = i);
+    let them = 0, sua = 0;
+    vao.forEach(r => {
+      const i = vt[r[0]];
+      if (i === undefined) { vt[r[0]] = ds.length; ds.push(r); them++; }
+      else if (r[1] && ds[i][1] !== r[1]) { ds[i][1] = r[1]; sua++; }
+    });
+    ghiNV_(ds);
+    return q.mode === 'thay' ? 'Danh sách mới có ' + ds.length + ' người' : them ? 'Đã thêm ' + them + ' người' + (sua ? ', cập nhật ' + sua : '') : sua ? 'Đã cập nhật ' + sua + ' người' : 'Mã này đã có trong danh sách';
+  });
+}
+function xoaNhanVien_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const bo = {}; (q.codes || []).forEach(m => bo[chuanMa_(m)] = true);
+  return coKhoa_(() => {
+    CacheService.getScriptCache().remove('nv');
+    const cu = nhanVien_(), con = cu.filter(r => !bo[r[0]]);
+    ghiNV_(con);
+    return 'Đã xóa ' + (cu.length - con.length) + ' người';
+  });
+}
+
 /** Nhận ảnh đã thu nhỏ từ trình duyệt, lưu vào Drive, cho phép người có link xem. */
 function taiAnh_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
@@ -368,10 +442,8 @@ function cauHinh_() {
     title: String(m['Tên hội trại'] || 'Hội Trại Xuân'),
     guide: String(m['Thể lệ'] || ''),
     banner: String(m['Ảnh banner'] || '').trim(),
-    clientId: String(m['Google Client ID'] || '').trim(),
     open: m['Mở vote'] === true || String(m['Mở vote']).toUpperCase() === 'TRUE',
     percent: soVN_(m['Tỷ lệ vote (%)']) > 0 ? soVN_(m['Tỷ lệ vote (%)']) : TY_LE,
-    duoi: String(m['Đuôi email cho phép'] || '').toLowerCase().split(/[\s,;]+/).map(s => s.replace(/^@/, '')).filter(String),
     pin: String(m['Mã quản trị'] || '').trim(),
     allPapers: bang_(TAB.bao, COT_BAO.length).filter(r => r[0] !== '').map(r => ({
       id: String(r[0]).trim(), name: String(r[1]), unit: String(r[2]), show: hien(r[3]), topic: String(r[4]), content: String(r[5]),
@@ -390,7 +462,7 @@ function cauHinh_() {
 function soVN_(v) { return v === '' || v === undefined || v === null ? NaN : Number(String(v).replace(',', '.')); }
 
 function congKhai_(c) {
-  return { title: c.title, guide: c.guide, banner: c.banner, clientId: c.clientId, open: c.open, quota: c.quota, papers: c.papers, criteria: c.criteria };
+  return { title: c.title, guide: c.guide, banner: c.banner, open: c.open, quota: c.quota, papers: c.papers, criteria: c.criteria };
 }
 
 /* ---------- Lượt vote & kết quả ---------- */
@@ -429,36 +501,7 @@ function capNhatKetQua() {
   if (dong.length) sh.getRange(2, 1, dong.length, dau.length).setValues(dong);
 }
 
-/* ---------- Đăng nhập ---------- */
-
-/** Hỏi Google xem thẻ đăng nhập có thật không. Người vote không thể tự gõ Gmail của người khác. */
-function kiemTraGoogle_(idToken, clientId) {
-  if (!idToken || !clientId) return null;
-  const url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken);
-  let r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-  if (r.getResponseCode() >= 500 || r.getResponseCode() === 429) { Utilities.sleep(700); r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); }
-  if (r.getResponseCode() !== 200) return null;
-  const t = JSON.parse(r.getContentText());
-  const dung = t.aud === clientId && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) &&
-    Number(t.exp) * 1000 > Date.now() && String(t.email_verified) === 'true' && t.sub && t.email;
-  return dung ? t : null;
-}
-
-/** Khi đăng nhập bằng nút trên trang: thẻ phải do đúng web này xin, rồi mới hỏi Google tên người dùng. */
-function kiemTraTruyCap_(token, clientId) {
-  if (!token || !clientId) return null;
-  const hoi = (url, opt) => {
-    const o = Object.assign({ muteHttpExceptions: true }, opt || {});
-    let r = UrlFetchApp.fetch(url, o);
-    if (r.getResponseCode() >= 500 || r.getResponseCode() === 429) { Utilities.sleep(700); r = UrlFetchApp.fetch(url, o); }
-    return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
-  };
-  const t = hoi('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token));
-  if (!t || t.aud !== clientId || !(Number(t.exp) * 1000 > Date.now())) return null;
-  const u = hoi('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + token } });
-  if (!u || !u.sub || u.sub !== t.sub || !u.email || String(u.email_verified) !== 'true') return null;
-  return { sub: u.sub, email: u.email, name: u.name };
-}
+/* ---------- Phiên đăng nhập ---------- */
 
 function ky_(s) {
   const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
@@ -473,7 +516,11 @@ function docPhien_(s) {
   const a = String(s || '').split('.');
   if (a.length !== 2 || ky_(a[0]) !== a[1]) return null;
   const u = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(a[0])).getDataAsString('UTF-8'));
-  return u.x > Date.now() ? u : null;
+  if (u.k !== 'nv' || !(u.x > Date.now())) return null; // phiên đăng nhập bằng Gmail của bản cũ không còn dùng
+  const nv = nhanVien_().filter(r => r[0] === u.e)[0]; // đã bị xóa khỏi danh sách thì không vote được nữa
+  if (!nv) return null;
+  u.n = nv[1] || nv[0];
+  return u;
 }
 
 /* ---------- Tiện ích ---------- */
