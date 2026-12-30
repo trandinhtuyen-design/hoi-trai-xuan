@@ -12,11 +12,13 @@ const DA_DOI = 'Đã đổi'; // dấu của bản cũ ở cột G; nay vote b�
 const COT_BAO = ['Mã', 'Tên tờ báo', 'Đơn vị thực hiện', 'Hiển thị', 'Chủ đề', 'Nội dung', 'Ảnh'];
 const COT_HM = ['Mã', 'Tiêu chí', 'Diễn giải', 'Hiển thị'];
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập: chỉ cần đăng nhập một lần cho cả hội trại
+const NGAY_THAT = '2027-01-04'; // vote trước 00:00 ngày này là thử nghiệm, tự xóa lúc 00:00 mỗi ngày
 const TY_LE = 55; // mặc định: mỗi người được vote 55% tổng số tờ báo
 
 /* ---------- Cài đặt & menu ---------- */
 
 function onOpen() {
+  try { SS_ = SpreadsheetApp.getActiveSpreadsheet(); donKetQuaThu(); } catch (err) { console.error(err); }
   SpreadsheetApp.getUi().createMenu('Hội Trại Xuân')
     .addItem('Cập nhật tab Kết quả', 'capNhatKetQua')
     .addItem('Dọn các vote đã hủy của bản cũ', 'donPhieuDaHuy')
@@ -107,6 +109,34 @@ function donPhieuDaHuy() {
   });
 }
 
+/* ---------- Giai đoạn thử nghiệm: kết quả tự xóa lúc 00:00 mỗi ngày ---------- */
+
+/**
+ * Xóa các lượt vote thử của những ngày trước. Lần xóa cuối là 00:00 ngày NGAY_THAT; vote từ lúc đó trở đi là thật, không bao giờ bị xóa.
+ * Chạy trước mọi yêu cầu từ web và khi mở Sheet, nên từ 00:00 không ai còn thấy vote thử của hôm trước.
+ */
+function donKetQuaThu() {
+  const nay = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd'), ngay = nay < NGAY_THAT ? nay : NGAY_THAT;
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('DA_DON') === ngay) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    if (props.getProperty('DA_DON') === ngay) return;
+    const moc = new Date(ngay + 'T00:00:00+07:00').getTime(), sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
+    if (ds.length && sh.getMaxRows() <= ds.length + 1) sh.insertRowsAfter(sh.getMaxRows(), 100); // Sheet không cho xóa hết dòng dưới tiêu đề
+    for (let i = ds.length - 1; i >= 0; i--) {
+      const cu = k => k >= 0 && !(new Date(ds[k][1]).getTime() >= moc);
+      if (!cu(i)) continue;
+      let dau = i; while (cu(dau - 1)) dau--;
+      sh.deleteRows(dau + 2, i - dau + 1); i = dau;
+    }
+    SpreadsheetApp.flush();
+    capNhatKetQua();
+    props.setProperty('DA_DON', ngay);
+  } finally { lock.releaseLock(); }
+}
+
 /* ---------- API cho trang web ---------- */
 
 function doGet() {
@@ -116,6 +146,7 @@ function doGet() {
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
+    try { donKetQuaThu(); } catch (err) { console.error(err && err.stack || err); }
     const ham = { boot: boot_, login: login_, vote: vote_, results: results_,
       admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, staff: dsNhanVien_, saveStaff: luuNhanVien_, deleteStaff: xoaNhanVien_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
@@ -152,7 +183,6 @@ function vote_(q) {
   const bao = chon.map(id => cfg.papers.filter(p => p.id === id)[0]);
   if (!(bao.length + bo.length) || bao.some(p => !p)) return { ok: false, error: 'paper' };
 
-  const luc = new Date();
   let doi = false;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
@@ -161,7 +191,7 @@ function vote_(q) {
     if (!cauHinh_().open) return { ok: false, error: 'closed' };
     // Kiểm tra trong lúc khóa để gửi từ hai máy cùng lúc cũng không vượt số lượt.
     // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
-    const sh = tab_(TAB.phieu), cua = {};
+    const sh = tab_(TAB.phieu), cua = {}, luc = new Date();
     bang_(TAB.phieu, 7).forEach((r, i) => {
       const k = String(r[0]).split('|');
       if (k[1] !== u.s) return;
