@@ -476,6 +476,7 @@ function vuaDong() {
     const r = v.getBoundingClientRect().width / t.clientWidth; if (r <= 1) break;
     co = co / r * .985; t.style.fontSize = co + 'px';
   }
+  $('#canh').chuDoi?.(); // dựng lại khối chữ kính theo cỡ chữ mới
 }
 addEventListener('resize', vuaDong); addEventListener('load', vuaDong); document.fonts?.ready.then(vuaDong);
 function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || CH.BANNER || '') }

@@ -51,7 +51,7 @@ button{cursor:pointer}
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner hội trại" hidden>
  <div class="canh" id="canh">
-  <picture><img class="nen" src="banner-xuan.webp?v=bdecac68" alt=""></picture>
+  <picture><img class="nen" src="banner-xuan.webp?v=94565add" alt=""></picture>
   <div class="chu"><img class="logo" src="logo-dmx.png" alt="DMX"><h1 id="ten">Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
@@ -257,6 +257,8 @@ dialog:not(#xem){--day:58px;border:9px solid transparent;border-image:url(kinh-v
 /* Nút tròn: giọt nước */
 .i{background:url(kinh-giot.webp) center/38px no-repeat}.i svg{width:20px;height:20px}.ngoai>.i svg{width:21px;height:21px}#xem .x{background:url(kinh-giot.webp) center/contain no-repeat #0006;box-shadow:none}
 .bat input::after{background:url(kinh-giot.webp) center/100% no-repeat,radial-gradient(circle at 35% 25%,#fff,#ffffffcc 60%,#ffffffa6);box-shadow:0 3px 6px #0006}
+/* Tiêu đề: khối kính lỏng do gio.js vẽ, thẻ h1 chỉ còn giữ chỗ và cho trình đọc màn hình */
+.canh.chukinh h1{background:none;color:transparent;filter:none}
 /* Mép dưới banner: gờ kính thay viền vàng */
 #dau{position:relative;border-bottom:0;border-image:none;box-shadow:0 12px 30px -8px #2a0205b3}#dau::after{content:"";position:absolute;inset:auto 0 0;height:12px;pointer-events:none;background:linear-gradient(#fff0,#ffffff40 30%,#ffffff1a 60%,#fff 78%,#fff6 88%,#fff0)}
 }
@@ -266,10 +268,10 @@ dialog:not(#xem){--day:58px;border:9px solid transparent;border-image:url(kinh-v
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="loc"></svg>
 
-<script src="config.js?v=bdecac68"></script>
-<script src="qrcode.js?v=bdecac68"></script>
-<script src="mau.js?v=bdecac68"></script>
-<script src="gio.js?v=bdecac68"></script>
-<script src="app.js?v=bdecac68"></script>
+<script src="config.js?v=94565add"></script>
+<script src="qrcode.js?v=94565add"></script>
+<script src="mau.js?v=94565add"></script>
+<script src="gio.js?v=94565add"></script>
+<script src="app.js?v=94565add"></script>
 </body>
 </html>
