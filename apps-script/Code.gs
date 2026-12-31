@@ -73,7 +73,7 @@ function caiDat() {
   if (taoTab_(ss, TAB.phieu, COT_PHIEU, [])) ss.getSheetByName(TAB.phieu).hideColumns(1);
   taoTab_(ss, TAB.kq, ['Hạng'], []);
   tabNV_();
-  CacheService.getScriptCache().remove('cfg');
+  quen_('cfg2');
   capNhatKetQua();
 }
 
@@ -94,6 +94,7 @@ function xoaPhieuThu() {
   if (tl !== ui.Button.YES) return;
   const sh = tab_(TAB.phieu);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  quenVote_();
   capNhatKetQua();
 }
 
@@ -111,15 +112,21 @@ function donPhieuDaHuy() {
 
 /* ---------- Giai đoạn thử nghiệm: kết quả tự xóa lúc 00:00 mỗi ngày ---------- */
 
+/** Ngày đang chạy thử, hoặc CHINH_THUC khi đã tới giờ chính thức. */
+function ngayThu_() {
+  const nay = new Date();
+  return nay.getTime() >= new Date(CHINH_THUC).getTime() ? CHINH_THUC : Utilities.formatDate(nay, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+}
+
 /**
  * Xóa các lượt vote thử của những ngày trước. Lần xóa cuối là đúng giờ CHINH_THUC; vote từ lúc đó trở đi là thật, không bao giờ bị xóa.
  * Chạy trước mọi yêu cầu từ web và khi mở Sheet, nên từ 00:00 không ai còn thấy vote thử của hôm trước.
  */
 function donKetQuaThu() {
-  const nay = new Date(), that = nay.getTime() >= new Date(CHINH_THUC).getTime();
-  const ngay = that ? CHINH_THUC : Utilities.formatDate(nay, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
-  const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('DA_DON') === ngay) return;
+  const ngay = ngayThu_(), that = ngay === CHINH_THUC, cache = CacheService.getScriptCache();
+  if (cache.get('don|' + ngay)) return;
+  const props = PropertiesService.getScriptProperties(), xong = () => { cache.put('don|' + ngay, '1', 21600); };
+  if (props.getProperty('DA_DON') === ngay) return xong();
   const lock = LockService.getScriptLock(), han = Date.now() + 20000;
   while (!lock.tryLock(500)) if (props.getProperty('DA_DON') === ngay || Date.now() > han) return; // người khác vừa dọn xong
   try {
@@ -135,6 +142,7 @@ function donKetQuaThu() {
     SpreadsheetApp.flush();
     capNhatKetQua();
     props.setProperty('DA_DON', ngay);
+    xong();
   } finally { lock.releaseLock(); }
 }
 
@@ -231,11 +239,12 @@ function ghiVote_(cho) {
   const cfg = cauHinh_(), ra = {}, luc = new Date();
   // Đọc lại trạng thái cổng ngay trước khi ghi: quản trị vừa đóng thì phiếu đang chờ cũng không lọt
   if (!cfg.open) { cho.forEach(p => ra[p.id] = { ok: false, error: 'closed' }); return ra; }
-  const sh = tab_(TAB.phieu), cua = {}, trung = {}, xoa = [];
+  const sh = tab_(TAB.phieu), cua = {}, trung = {}, xoa = [], tatCa = {};
   let them = [];
   cho.forEach(p => { cua[p.s] = {}; trung[p.s] = []; });
   bang_(TAB.phieu, 7).forEach((r, i) => {
     const k = String(r[0]).split('|'), c = cua[k[1]];
+    if (!c && k[1] && r[6] !== DA_DOI) tatCa[k[1]] = (tatCa[k[1]] ? tatCa[k[1]] + ',' : '') + k[0];
     if (!c || r[6] === DA_DOI) return;
     if (c[k[0]]) trung[k[1]].push(i + 2); else c[k[0]] = { dong: i + 2, t: r[1] ? new Date(r[1]).getTime() : 1 };
   });
@@ -261,6 +270,12 @@ function ghiVote_(cho) {
   }
   xoaDong_(sh, xoa);
   SpreadsheetApp.flush();
+  try { // nhớ luôn kết quả mới để mọi người mở trang không phải đọc Sheet
+    const cache = CacheService.getScriptCache(), ky = kyVote_(), rieng = {};
+    Object.keys(cua).forEach(s => { const ds = Object.keys(cua[s]).join(','); if (ds) tatCa[s] = ds; rieng['v|' + ky + '|' + s] = '=' + ds; });
+    cache.putAll(rieng, 180);
+    cache.put('pv|' + ky, JSON.stringify({ t: Date.now(), d: tatCa }), 21600);
+  } catch (err) { console.error(err); }
   return ra;
 }
 
@@ -297,7 +312,7 @@ function admin_(q) {
 }
 
 function duLieuQT_() {
-  CacheService.getScriptCache().remove('cfg');
+  quen_('cfg2');
   const cfg = cauHinh_();
   return { ok: true, config: congKhai_(cfg), papers: cfg.allPapers, criteria: cfg.allCriteria,
            settings: { title: cfg.title, banner: cfg.banner, guide: cfg.guide, open: cfg.open, percent: cfg.percent },
@@ -308,7 +323,7 @@ function coKhoa_(viec) {
   const lock = LockService.getScriptLock();
   let note;
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  try { note = viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  try { note = viec(); SpreadsheetApp.flush(); quenVote_(); } finally { lock.releaseLock(); }
   return Object.assign(duLieuQT_(), note ? { note: note } : {});
 }
 
@@ -326,7 +341,7 @@ function datSoTo_(q) {
   const n = Math.floor(Number(q.count));
   if (!(n >= 1 && n <= 200)) return { ok: false, error: 'count' };
   return coKhoa_(() => {
-    CacheService.getScriptCache().remove('cfg');
+    quen_('cfg2');
     const sh = tab_(TAB.bao), dong = bang_(TAB.bao, COT_BAO.length), phieu = coPhieu_(), cu = cauHinh_().allPapers;
     const hang = id => dong.findIndex(r => String(r[0]).trim() === id) + 2;
     let hien = cu.filter(p => p.show).length;
@@ -414,7 +429,7 @@ function dongMoCong_(q) {
     let i = ten.indexOf('Mở vote');
     if (i < 0) { i = ten.length; tab_(TAB.cfg).getRange(i + 2, 1).setValue('Mở vote'); }
     tab_(TAB.cfg).getRange(i + 2, 2).setValue(q.open === true);
-    CacheService.getScriptCache().remove('cfg');
+    quen_('cfg2');
     SpreadsheetApp.flush();
     capNhatKetQua();
   });
@@ -434,15 +449,12 @@ function tabNV_() {
 function chuanMa_(m) { return String(m === undefined || m === null ? '' : m).normalize('NFKC').replace(/[\s|\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]+/g, '').toUpperCase().slice(0, 40); }
 /** Một người chỉ có một danh tính để vote: 00123 và 123 là cùng một mã, vì Excel hay làm rơi số 0 ở đầu. */
 function goc_(ma) { return /^\d+$/.test(ma) ? ma.replace(/^0+(?=\d)/, '') : ma; }
-/** [[mã, họ tên], …] theo đúng thứ tự trong Sheet. Lưu tạm 5 phút để nhiều người đăng nhập cùng lúc vẫn nhanh. */
-function nhanVien_() {
-  const cache = CacheService.getScriptCache(), san = cache.get('nv');
-  if (san) return JSON.parse(san);
+/** [[mã, họ tên], …] theo đúng thứ tự trong Sheet. Nhớ tạm 5 phút để nhiều người đăng nhập cùng lúc vẫn nhanh. */
+function nhanVien_() { return nhoTam_('nv2', 300, docNhanVien_); }
+function docNhanVien_() {
   const sh = tabNV_(), n = sh.getLastRow() - 1, co = {};
-  const ds = (n > 0 ? sh.getRange(2, 1, n, 2).getValues() : []).map(r => [chuanMa_(r[0]), String(r[1]).trim()])
+  return (n > 0 ? sh.getRange(2, 1, n, 2).getValues() : []).map(r => [chuanMa_(r[0]), String(r[1]).trim()])
     .filter(r => r[0] && !co[goc_(r[0])] && (co[goc_(r[0])] = true));
-  try { if (ds.length) cache.put('nv', JSON.stringify(ds), 300); } catch (e) { /* danh sách quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
-  return ds;
 }
 function timNV_(ma, ds) {
   const m = goc_(chuanMa_(ma));
@@ -453,11 +465,11 @@ function ghiNV_(ds) {
   if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 100);
   if (cu > 0) sh.getRange(2, 1, cu, 2).clearContent();
   if (ds.length) sh.getRange(2, 1, ds.length, 2).setValues(ds.map(r => [chu_(r[0]), chu_(r[1])]));
-  CacheService.getScriptCache().remove('nv');
+  quen_('nv2');
 }
 function dsNhanVien_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
-  CacheService.getScriptCache().remove('nv'); // sửa tay trong Sheet cũng thấy ngay
+  quen_('nv2'); // sửa tay trong Sheet cũng thấy ngay
   return { ok: true, list: nhanVien_() };
 }
 /** Nhận danh sách từ file hoặc nhập tay. mode 'thay': bỏ danh sách cũ; còn lại: thêm người mới, mã đã có thì cập nhật họ tên. */
@@ -466,7 +478,7 @@ function luuNhanVien_(q) {
   const vao = (q.rows || []).map(r => [chuanMa_(r[0]), cat_(r[1], 120)]).filter(r => r[0]);
   if (!vao.length || vao.length > 20000) return { ok: false, error: 'staff' };
   return coKhoa_(() => {
-    CacheService.getScriptCache().remove('nv');
+    quen_('nv2');
     const ds = q.mode === 'thay' ? [] : nhanVien_(), vt = {};
     ds.forEach((r, i) => vt[goc_(r[0])] = i);
     let them = 0, sua = 0;
@@ -483,7 +495,7 @@ function xoaNhanVien_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
   const bo = {}; (q.codes || []).forEach(m => bo[goc_(chuanMa_(m))] = true);
   return coKhoa_(() => {
-    CacheService.getScriptCache().remove('nv');
+    quen_('nv2');
     const cu = nhanVien_(), con = cu.filter(r => !bo[goc_(r[0])]);
     ghiNV_(con);
     return 'Đã xóa ' + (cu.length - con.length) + ' người';
@@ -498,7 +510,7 @@ function suaNhanVien_(q) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
   try {
-    CacheService.getScriptCache().remove('nv');
+    quen_('nv2');
     const ds = nhanVien_(), i = ds.findIndex(r => goc_(r[0]) === cu);
     if (i < 0) return { ok: false, error: 'nvmat' };
     if (ds.some((r, k) => k !== i && goc_(r[0]) === moi)) return { ok: false, error: 'nvtrung' };
@@ -511,6 +523,7 @@ function suaNhanVien_(q) {
       sh.getRange(p.d, 5, 1, 2).setValues([[chu_(ma), chu_(ten)]]);
     });
     SpreadsheetApp.flush();
+    quenVote_();
   } finally { lock.releaseLock(); }
   return Object.assign(duLieuQT_(), { note: 'Đã sửa ' + ten });
 }
@@ -550,10 +563,8 @@ function cat_(s, n) { return String(s === undefined || s === null ? '' : s).trim
 
 /* ---------- Đọc cấu hình ---------- */
 
-function cauHinh_() {
-  const cache = CacheService.getScriptCache();
-  const san = cache.get('cfg');
-  if (san) return JSON.parse(san);
+function cauHinh_() { return nhoTam_('cfg2', 20, docCauHinh_); }
+function docCauHinh_() {
   const m = {};
   bang_(TAB.cfg).forEach(r => m[String(r[0]).trim()] = r[1]);
   const hien = v => v === true || v === '' || String(v).toUpperCase() === 'TRUE';
@@ -573,7 +584,6 @@ function cauHinh_() {
   cfg.papers = cfg.allPapers.filter(p => p.show);
   cfg.criteria = cfg.allCriteria.filter(c => c.show);
   cfg.quota = Math.max(1, Math.round(cfg.papers.length * cfg.percent / 100));
-  try { cache.put('cfg', JSON.stringify(cfg), 20); } catch (e) { /* nội dung quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
   return cfg;
 }
 
@@ -586,13 +596,43 @@ function congKhai_(c) {
 
 /* ---------- Lượt vote & kết quả ---------- */
 
-/** Các tờ đang được người này vote. */
-function daVote_(sub) {
-  const kq = {};
+/* Nhớ tạm, để hàng trăm người vào cùng lúc không phải mở Sheet.
+ * Google chỉ cho 30 lượt chạy cùng lúc. Mở trang và đăng nhập chỉ đọc bộ nhớ tạm nên rất ngắn; chỉ lúc ghi vote mới đụng tới Sheet. */
+
+/** Đọc qua bộ nhớ tạm. Quá `giay` thì chỉ một lượt đi đọc lại, các lượt khác dùng bản đang có; chưa có bản nào thì chờ người đầu tiên đọc xong. */
+function nhoTam_(khoa, giay, doc) {
+  const c = CacheService.getScriptCache(), lay = () => JSON.parse(c.get(khoa) || 'null');
+  let o = lay();
+  if (o && Date.now() - o.t < giay * 1000) return o.d;
+  if (c.get(khoa + '!')) {
+    for (let i = 0; !o && i < 12; i++) { Utilities.sleep(250); o = lay(); }
+    if (o) return o.d;
+  }
+  c.put(khoa + '!', '1', 15);
+  let d;
+  try { d = doc(); } catch (err) { if (!o) throw err; console.error(err); return o.d; } // Sheet đang bận thì dùng tạm bản cũ
+  try { c.put(khoa, JSON.stringify({ t: Date.now(), d: d }), 21600); } catch (err) { c.remove(khoa + '!'); } // quá dài để nhớ tạm thì đọc thẳng từ Sheet
+  return d;
+}
+function quen_(khoa) { CacheService.getScriptCache().removeAll([khoa, khoa + '!']); }
+
+/** Đuôi khóa của các vote đang nhớ tạm: sang ngày thử mới, tới giờ chính thức hoặc quản trị sửa dữ liệu thì các bản nhớ cũ tự hết dùng. */
+function kyVote_() { return ngayThu_() + '|' + (CacheService.getScriptCache().get('ky') || '0'); }
+function quenVote_() { CacheService.getScriptCache().put('ky', Utilities.getUuid(), 21600); }
+/** {người: 'BT01,BT05'} của tất cả mọi người. */
+function docVote_() {
+  const o = {};
   bang_(TAB.phieu, 7).forEach(r => {
     const k = String(r[0]).split('|');
-    if (k[1] === sub && r[6] !== DA_DOI) kq[k[0]] = r[1] ? new Date(r[1]).getTime() : 1;
+    if (k[1] && r[6] !== DA_DOI) o[k[1]] = (o[k[1]] ? o[k[1]] + ',' : '') + k[0];
   });
+  return o;
+}
+/** Các tờ đang được người này vote. Chỉ để hiển thị; lúc ghi vote luôn đếm lại từ Sheet. */
+function daVote_(sub) {
+  const ky = kyVote_(), rieng = CacheService.getScriptCache().get('v|' + ky + '|' + sub); // người vừa gửi vote thì có bản riêng mới nhất
+  const kq = {}, ds = rieng === null || rieng === undefined ? nhoTam_('pv|' + ky, 60, docVote_)[sub] || '' : rieng.slice(1);
+  ds.split(',').filter(String).forEach(id => kq[id] = 1);
   return { voted: kq };
 }
 
@@ -624,8 +664,13 @@ function capNhatKetQua() {
 /* ---------- Phiên đăng nhập ---------- */
 
 function ky_(s) {
-  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
-  if (!secret) throw new Error('Chưa chạy caiDat');
+  const cache = CacheService.getScriptCache();
+  let secret = cache.get('sk');
+  if (!secret) {
+    secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+    if (!secret) throw new Error('Chưa chạy caiDat');
+    cache.put('sk', secret, 21600);
+  }
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, secret));
 }
 function taoPhien_(u) {
