@@ -81,9 +81,10 @@ window.canhXuan = canh => {
       vec2 m0=(vec2(1.,2.)+z)/vec2(4.,3.),h=vec2(5./3600.,5./1014.); vec2 n=vec2(textureLod(T,m0-vec2(h.x,0.),2.).g-textureLod(T,m0+vec2(h.x,0.),2.).g,textureLod(T,m0-vec2(0.,h.y),2.).g-textureLod(T,m0+vec2(0.,h.y),2.).g);
       float l=length(n),vm=a*smoothstep(.12,.55,l),sg=dot(n/max(l,.001),normalize(vec2(.45,.89)));             // viền kính bắt sáng: trên trái rõ, dưới phải nhẹ
       c+=vm*vec3(1.,.93,.78)*(.62*pow(max(-sg,0.),2.)+.30*pow(max(sg,0.),3.)+.10); c*=mix(.80,1.,max(loi,vm)); float al=a*mix(.42,1.,loi);
-      float tam=pow(smoothstep(.55,1.,textureLod(T,m0,5.2).g*.55+textureLod(T,m0,4.).g*.45),1.6),tho=.94+.06*sin(t*.9);                                 // đèn trong lòng chữ: giữa nét sáng nhất, nhạt dần ra mép, thở rất nhẹ
-      vec3 den=mix(vec3(.95,.47,.01)*.42,mix(vec3(1.,.80,.05)*.80,vec3(1.,.93,.42),tam*tam),smoothstep(0.,.75,tam))*tho; c=mix(c,c*.62+den*.78,loi); c+=(a-loi*a)*vec3(1.,.62,.12)*.34*tho; // vỏ kính hứng ánh đèn từ trong ra
-      float g=uv.x*2.67+uv.y*.6,w=mod(t*.55,8.)-1.; c+=a*vec3(1.,.90,.70)*(.24*exp(-pow((g-w)*3.6,2.))+.20*exp(-pow((g-w-.36)*10.,2.))); o=vec4(min(c,1.)*smoothstep(0.,.35,a),al)*A; // vệt sáng lướt chậm trên mặt kính
+      float day=textureLod(T,m0,5.2).g*.55+textureLod(T,m0,4.).g*.45,tam=smoothstep(.50,.98,day);              // đèn trong lòng chữ: sáng đều và liên tục, tim nét gần trắng, ra mép vàng đậm hơn
+      vec3 den=mix(vec3(1.,.60,.02),mix(vec3(1.03,.82,.06),vec3(1.08,.99,.50),smoothstep(.45,1.,tam)),smoothstep(0.,.62,tam));
+      float g3=dot(c,vec3(.3,.55,.15)); vec3 trong=den*(.90+.14*g3)+vec3(1.,.9,.6)*vm*.06,vo=vec3(1.,.58,.05)*(.80+.30*g3);  // vỏ kính hứng ánh đèn từ trong ra nên viền cũng sáng, không còn vành tối; g3 giữ lại khối 3D
+      c=mix(vo,trong,loi); al=max(al,a*.86); o=vec4(min(c,1.)*smoothstep(0.,.35,a),al)*A;
     }else if(K>8.5){                                       // sân khấu: ánh dây bóng đèn hắt lên tre, ván gỗ và vải nhung, sáng cùng nhịp với từng bóng
       vec2 p=vec2((q.x-C.x)/C.y,(q.y-C.z)/C.w); vec4 c=canh(uv,p); float g=dot(c.rgb,vec3(.3,.55,.15)),k=0.;
       float X=abs(p.x-1000.),U=min(X/285.,1.),day0=498.-92.*U*U;                                                                   // đường võng của dây đèn thấp nhất trên phông
@@ -250,14 +251,14 @@ window.canhXuan = canh => {
       ve(anh[hep ? 'dt' : 'rong'], X(x0), Y(y0), W * w, ih * h, {uv: [x0, y0, w, h], k: 9, mau: SK}) }
     for (const [x, y, p] of [[1194, 655, 0], [1271, 607, 2.2]]) { const b = .6 + .25 * Math.sin(t * 1.7 + p) + .15 * Math.sin(t * 4.3 + p) * Math.sin(t * 2.6); ve(anh.lua1, SX(x) - S(62), SY(y) - S(62), S(124), S(124), {mo: .20 + .32 * b}) } // hai đèn bão trên thùng gỗ
     for (const [i, x] of [655, 1345].entries()) ve(anh.quang, SX(x) - S(220), SY(806) - S(24), S(440), S(48), {mo: .13 + .07 * Math.sin(t * .9 + i * 2), mau: [1, .64, .26, 1]}); // hàng bóng mép sàn hắt nhẹ xuống cỏ
-    { // chữ DMX đứng ngay mép trước sân khấu: ánh dây đèn, lửa trại bập bùng, trời đêm và các dây bóng đèn hai bên khung cộng lại
-      const lua = .5 + .25 * Math.sin(t * 2.3) + .15 * Math.sin(t * 3.7 + 1) + .1 * Math.sin(t * 6.1 + 2), V = [[1, 1, 1].map(v => v * 1.35), [1, 1, 1].map(v => v * (.45 + .40 * lua)), [.60, .75, 1.1]];
-      for (let i = 0; i < 2; i++) for (let k = -1; k < 2; k++) { const a = (k === (i ? 1 : -1) ? .62 : .26) * (.55 + .45 * nhipKhung(.6 + .2 * k, i + 1, t)); V.push([a, a * .66, a * .27]) }
+    { // chữ DMX đứng ngay mép trước sân khấu: đèn trong lòng chữ sáng liên tục, không nhấp nháy theo lửa trại hay dây đèn
+      const lua = .5, V = [[1, 1, 1].map(v => v * 1.35), [1, 1, 1].map(v => v * (.45 + .40 * lua)), [.60, .75, 1.1]];
+      for (let i = 0; i < 2; i++) for (let k = -1; k < 2; k++) { const a = (k === (i ? 1 : -1) ? .62 : .26) * .78; V.push([a, a * .66, a * .27]) }
       gl.uniform3fv(u.V, V.flatMap((v, i) => v.map(z => z * DO[i]))); const w = S(450), x = SX(1000) - w / 2, y = SY(735) - w * .375 * .836; thuong();
       ve(anh.dmx, x, y, w, w * .375, {k: 11, mo: .45}); cong(); // chữ tự phát sáng nên bóng đổ nhạt, ánh vàng tỏa ra phông, sàn và bậc thang
-      const tho = .94 + .06 * Math.sin(t * .9), toa = (X0, Y0, rw, rh, mo) => ve(anh.quang, SX(X0) - S(rw), SY(Y0) - S(rh), S(rw * 2), S(rh * 2), {mo: mo * tho, mau: [1, .76, .22, 1]});
-      toa(1000, 662, 370, 185, .42); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 155, 140, .60); toa(1000, 742, 330, 34, .55); toa(1000, 775, 250, 40, .28);
-      thuong(); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong();
+      const toa = (X0, Y0, rw, rh, mo) => ve(anh.quang, SX(X0) - S(rw), SY(Y0) - S(rh), S(rw * 2), S(rh * 2), {mo, mau: [1, .76, .22, 1]});
+      toa(1000, 662, 400, 205, .50); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 165, 150, .72); toa(1000, 742, 330, 34, .55); toa(1000, 775, 250, 40, .28);
+      thuong(); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong(); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 120, 110, .16); /*bloom: quầng sáng phủ nhẹ lên mép chữ*/
     }
     // từng bóng: thân bóng luôn hiện, tim đèn và quầng sáng tỏ mờ theo nhịp chậm 3 đến 5 giây, đổi màu dần
     const bong = (x, y, z, m, a) => { const px = X(x), py = Y(y), f = z * (.55 + .12 * a); ve(anh.quang, px - z * 3.1, py - z * 3.1, z * 6.2, z * 6.2, {mo: .05 + .62 * a * a, mau: [...m, 1]}); ve(anh.quang, px - z * 1.25, py - z * 1.25, z * 2.5, z * 2.5, {mo: .22 + .78 * a, mau: [...m, 1]}); ve(anh.tim, px - f * .62, py - f, f * 1.24, f * 2.1, {mo: .10 + .75 * a, mau: [.42 + .58 * m[0], .42 + .58 * m[1], .42 + .58 * m[2], 1]}) };
