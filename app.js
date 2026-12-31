@@ -156,7 +156,7 @@ function vuaTen() {
   while (e.scrollWidth > r && c > 5) e.style.fontSize = (c -= .2) + 'px';
 }
 const oLuot = () => { const q = S.cfg.quota, c = conLai(), n = Object.keys(S.voted).length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span class="maten">${esc(S.user.ma)}${S.user.name === S.user.ma ? '' : ' - ' + esc(S.user.name)}</span>${n ? '' : '<button type="button" class="link" data-ra>Thoát ra</button>'}</div>${nutHD}` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i></div>${nutHD}<div class="hangten"><span class="maten">${esc(S.user.ma)}${S.user.name === S.user.ma ? '' : ' - ' + esc(S.user.name)}</span>${n ? '' : '<button type="button" class="link" data-ra>Thoát ra</button>'}</div>` };
 // Hàng nằm ngoài khung báo: số lượt vote còn lại
 const hangNgoai = e => `<div class="ngoai da"><div class="nd1">${oTren(e)}</div></div>`;
 
