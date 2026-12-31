@@ -6,6 +6,9 @@
 <meta name="claude:search" content="Trang vote báo tường Hội Trại Xuân DMX. Người xem quét mã QR, nhập mã nhân viên một lần, xem ảnh và nội dung từng tờ báo rồi bấm Vote; mỗi mã nhân viên có số lượt vote giới hạn. Trang quản trị thêm ảnh, nội dung, tiêu chí, đặt tỷ lệ vote, xem xếp hạng, in mã QR. Banner cảnh xuân chuyển động. Voting page, QR poll, leaderboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0B5FC4">
+<script>/* Trình duyệt hay tự làm tối trang: nạp phần giữ sáng, xem sang.js */
+if (/Android/.test(navigator.userAgent) && /SamsungBrowser|OPR|OPT\/|EdgA|MiuiBrowser|UCBrowser|UBrowser|HeyTap|VivoBrowser|HuaweiBrowser|coc_coc|YaBrowser|DuckDuckGo|Brave|Zalo|FBA[NV]|Instagram|; wv\)/i.test(navigator.userAgent) || /[?&]sang/.test(location.search))
+  window.CHO_SANG = new Promise(ok => { const s = document.createElement('script'); s.src="sang.js?v=727d35b2"; s.onload = () => ok(SANG.xong); s.onerror = ok; document.head.append(s); setTimeout(ok, 3000) });</script>
 <link rel="icon" href="logo-dmx.png">
 <link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
@@ -225,7 +228,7 @@ footer .link{display:inline-flex;align-items:center;min-height:44px;padding:0 20
 .luot,.dnma{background:linear-gradient(150deg,#ffffff2b,#5a060c4d 40%,#5a060c66 70%,#ffffff1f)}
 .luot{--day:46px;border-radius:27px}.luoi li{--day:38px;border-radius:22px;background:linear-gradient(150deg,#ffffff33,#ffffff12 45%,#ffffff21)}
 .cong,.hmuc,.nvthem>*,.the{--day:38px;border-radius:22px}.loi{--day:30px;border-radius:18px}
-dialog:not(#xem){--day:58px;border:9px solid transparent;border-image:url(kinh-vien.webp) 38%/58px;padding:18px;border-radius:34px;background-origin:border-box;box-shadow:0 30px 70px #000a,inset 0 0 30px #ffffff1a}dialog.bao:not(#xem){padding-bottom:0}dialog .chan{margin-inline:-18px;padding-inline:18px;border-top:0;border-radius:0 0 25px 25px;background:linear-gradient(#8a121b00,#8a121bf2 26%)}dialog .x{right:10px;top:10px}
+dialog:not(#xem){--day:58px;border:9px solid transparent;border-image:url(kinh-vien.webp) 38%/58px;padding:18px;border-radius:34px;background-origin:border-box;box-shadow:0 30px 70px #000a,inset 0 0 30px #ffffff1a}dialog.bao:not(#xem){padding-bottom:0}dialog .chan{margin-inline:-18px;padding-inline:18px;border-top:0;border-radius:0 0 25px 25px;background:linear-gradient(#8a121b00,#8a121bf2 26%)}dialog .x{right:10px;top:10px}dialog a{color:var(--troi)}
 #gbar{border-image:url(kinh-nut.webp) 50% 18.3%/50% 36px;box-shadow:var(--bong)}
 /* Ảnh dưới mặt kính */
 .luoi .t::after,.anh button::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(112deg,#ffffff66,#ffffff1a 18%,#fff0 32%,#fff0 76%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff5e,inset 2px 2px 3px -1px #ffffffb3,inset -2px -2px 3px -1px #ffffff73}
@@ -268,9 +271,9 @@ html:not(.xong) :is(main,footer){visibility:hidden}
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner hội trại" hidden>
  <div class="canh" id="canh">
-  <picture><img class="nen" data-src="banner-xuan.webp?v=dbb112d0" alt=""></picture>
+  <picture><img class="nen" data-src="banner-xuan.webp?v=727d35b2" alt=""></picture>
   <div class="chu"><img class="logo" src="logo-dmx.png" alt="DMX"><h1 id="ten">Hội Trại Xuân 2027</h1></div>
-  <picture><source media="(max-width:640px)" srcset="cho-dt.webp?v=dbb112d0"><source media="(max-width:900px)" srcset="cho-vua.webp?v=dbb112d0"><source media="(max-width:1560px)" srcset="cho-may.webp?v=dbb112d0"><source media="(max-width:1800px)" srcset="cho-1680.webp?v=dbb112d0"><source media="(max-width:2240px)" srcset="cho-1920.webp?v=dbb112d0"><img class="cho" src="cho-2560.webp?v=dbb112d0" alt="" fetchpriority="high" onload="this.classList.add('co')"></picture>
+  <picture><source media="(max-width:640px)" srcset="cho-dt.webp?v=727d35b2"><source media="(max-width:900px)" srcset="cho-vua.webp?v=727d35b2"><source media="(max-width:1560px)" srcset="cho-may.webp?v=727d35b2"><source media="(max-width:1800px)" srcset="cho-1680.webp?v=727d35b2"><source media="(max-width:2240px)" srcset="cho-1920.webp?v=727d35b2"><img class="cho" src="cho-2560.webp?v=727d35b2" alt="" fetchpriority="high" onload="this.classList.add('co')"></picture>
  </div>
 </header>
 
@@ -282,9 +285,9 @@ html:not(.xong) :is(main,footer){visibility:hidden}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="loc"></svg>
 
-<script src="config.js?v=dbb112d0"></script>
-<script src="mau.js?v=dbb112d0"></script>
-<script src="gio.js?v=dbb112d0"></script>
-<script src="app.js?v=dbb112d0"></script>
+<script src="config.js?v=727d35b2"></script>
+<script src="mau.js?v=727d35b2"></script>
+<script src="gio.js?v=727d35b2"></script>
+<script src="app.js?v=727d35b2"></script>
 </body>
 </html>

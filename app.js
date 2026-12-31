@@ -526,8 +526,8 @@ document.addEventListener('visibilitychange', async () => {
 // Đủ khung kính, nền, phông chữ rồi mới hiện phần dưới banner, để không thấy trang đổi dáng nhiều lần. Mạng quá chậm thì chờ tối đa 3,5 giây
 const hienTrang = async () => {
   const anh = ['kinh-vien', 'kinh-nut', 'kinh-giot', innerWidth > innerHeight ? 'nen-kinh' : 'nen-kinh-dt'].map(n => { const i = new Image(); i.src = n + '.webp'; return i.decode().catch(() => 0) });
-  await Promise.race([Promise.all([...anh, document.fonts?.ready]), new Promise(k => setTimeout(k, 3500))]);
-  document.documentElement.classList.add('xong'); capNhat();
+  await Promise.race([Promise.all([...anh, document.fonts?.ready, window.CHO_SANG]), new Promise(k => setTimeout(k, 3500))]);
+  document.documentElement.classList.add('xong'); capNhat(); window.SANG?.ve?.();
 };
 function capNhatVote(k) { // máy chủ trả về các bài đã vote mới nhất: giữ lại lựa chọn đang dở nếu còn hợp lệ
   nhanVote(k); for (const id of [...S.chon]) if (S.voted[id]) S.chon.delete(id); for (const id of [...S.bo]) if (!S.voted[id]) S.bo.delete(id);

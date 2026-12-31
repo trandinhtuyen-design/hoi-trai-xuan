@@ -35,14 +35,15 @@ window.canhXuan = canh => {
     q=p; uv=U.xy+a*U.zw; gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0,1);
   }`;
   const FS = `#version 300 es
-  precision highp float; in vec2 uv,q; out vec4 o; uniform sampler2D T,M,N; uniform float K,t,A; uniform vec2 S,R; uniform vec4 P,C;
+  precision highp float; in vec2 uv,q; out vec4 o; uniform sampler2D T,M,N; uniform float K,t,A,B,Bm; uniform vec2 S,R; uniform vec4 P,C;
   float gust(float t){return sin(t*.9)+.5*sin(t*1.7+1.3)+.3*sin(t*2.9);}
   float hs(float n){return fract(sin(n*91.17+3.1)*43758.5);}
   float nz(float x,float N){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hs(mod(i,N)),hs(mod(i+1.,N)),f);} // nhiễu khép vòng quanh mặt trời
   float tieude(){return 1.-smoothstep(0.,1.,length((q-vec2(R.x*.5,R.y*(R.x<R.y*2.?.53:.23)))/vec2(min(450.,R.x*.65),R.y*(R.x<R.y*2.?.24:.31))));}
   void main(){
     float L=max(R.x*.62,R.y*1.25); vec2 v=q-S; float d=length(v)/L;
-    if(K<.5){ vec4 c=texture(T,uv)*A;                      // ảnh, được nắng chiếu theo từng đợt
+    if(K<.5){ vec4 c=texture(T,uv)*A; c.rgb=min(c.rgb*B,vec3(c.a)); // B: bù khi trình duyệt tự giảm sáng ảnh
+                                                             // ảnh, được nắng chiếu theo từng đợt
       float n=smoothstep(.1,1.,sin(dot(q,vec2(.82,.57))/L*9.-t*.7));
       c.rgb*=1.+.15*n*exp(-d*.7); c.rgb+=c.a*vec3(1.,.8,.42)*(.06*exp(-d*3.)+.05*n*exp(-d));
       o=vec4(min(c.rgb,vec3(c.a)),c.a);
@@ -84,21 +85,21 @@ window.canhXuan = canh => {
       o=vec4(min(c,1.)*cov+vec3(.01,.05,.16)*bg,cov+bg);
     }else if(K>4.5){                                       // dãy núi: nắng lướt qua sườn núi, dịu bớt sau tiêu đề
       vec4 c=texture(T,uv); float n=smoothstep(.0,1.,sin(dot(q,vec2(.9,.35))/L*6.5-t*.55));
-      vec3 m=c.rgb/max(c.a,.001); m*=.96+.17*n; m+=vec3(1.,.82,.5)*(.05*n+.16*exp(-d*3.2)); m=mix(m,vec3(.05,.24,.47),.42*tieude());
+      vec3 m=min(c.rgb*B/max(c.a,.001),1.); m*=.96+.17*n; m+=vec3(1.,.82,.5)*(.05*n+.16*exp(-d*3.2)); m=mix(m,vec3(.05,.24,.47),.42*tieude());
       o=vec4(min(m,1.)*c.a,c.a);
     }else if(K>3.5){                                       // trời
       float y=clamp(uv.y/.36,-1.2,1.); vec3 c=mix(vec3(.035,.29,.66),vec3(.16,.50,.85),clamp(y*1.15+.35,0.,1.)); c=mix(c,vec3(.66,.86,.97),smoothstep(.2,1.,y));
       c=mix(c,vec3(.043,.31,.66),.55*tieude()); o=vec4(c+vec3(1.,.9,.6)*.10*exp(-d*2.5),1.);
     }else if(K>2.5){                                       // lều, giá báo, bãi cỏ (nền trong suốt): cờ, mái lều, rèm cửa bay theo gió
       vec2 z=vec2(1584.,672.),p=uv*z,k0=clamp(uv,0.,1.),m=vec2(k0.x,k0.y*.5); // phía trên ảnh là trời kéo dài
-      vec3 w=texture(M,m).rgb; float y=texture(M,m+vec2(0.,.5)).r,G=gust(t-p.x*.0012);
+      vec3 w=min(texture(M,m).rgb*Bm,1.); float y=min(texture(M,m+vec2(0.,.5)).r*Bm,1.),G=gust(t-p.x*.0012);
       vec2 e=vec2(0.); float h=p.x*.055;
       e+=w.r*.45*vec2(5.*sin(t*3.3-h)+3.5*G,2.5*sin(t*4.2-h*1.6)-1.5*G); e+=y*vec2(1.5*sin(t*1.2),4.5*(G*.5+.7*sin(t*1.6-p.x*.018)));
       float f=sin(dot(p,vec2(.045,.030))-t*2.3)+.6*sin(dot(p,vec2(.021,-.052))-t*1.7),r=sin(t*1.9-p.x*.03+p.y*.02)+.5*G;
       e+=w.g*vec2(1.5,2.1)*f; e.x+=w.b*4.6*r; e.y+=w.b*1.3*sin(t*2.4+p.x*.05);
-      vec4 a=texture(T,(p-e)/z); vec3 c=a.rgb; if(uv.y<0.)a=vec4(c=vec3(0.),0.); c*=1.+w.g*(.04*f+.02*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
+      vec4 a=texture(T,(p-e)/z); vec3 c=min(a.rgb*B,vec3(a.a)); if(uv.y<0.)a=vec4(c=vec3(0.),0.); c*=1.+w.g*(.04*f+.02*G)+w.b*.09*sin(p.x*.13-t*2.6+p.y*.03)+w.r*.10*sin(t*3.3-h+1.);
       c*=.98+.09*smoothstep(.0,1.,sin(dot(q,vec2(.9,.35))/L*6.5-t*.55));
-      vec2 kk=texture(M,clamp((p-e)/z,0.,1.)*vec2(1.,.5)+vec2(0.,.5)).gb; float kg=kk.x,vk=kk.y,x=p.x-p.y*.6,v0=mod(t*150.,2500.)-500.; // kg: bảng, bánh chưng thủy tinh; vk: viền kính trên lều vải
+      vec2 kk=texture(M,clamp((p-e)/z,0.,1.)*vec2(1.,.5)+vec2(0.,.5)).gb*Bm; float kg=kk.x,vk=kk.y,x=p.x-p.y*.6,v0=mod(t*150.,2500.)-500.; // kg: bảng, bánh chưng thủy tinh; vk: viền kính trên lều vải
       float la=exp(-pow((x-v0)/46.,2.))+.55*exp(-pow((x-v0+110.)/18.,2.)),mn=min(c.r,min(c.g,c.b*1.15)),ne=.5+.5*sin(t*1.5+p.x*.045+p.y*.07);
       float go=kg*smoothstep(.45,.95,mn)*.8+vk*smoothstep(.38,.80,mn)*1.25; // chỉ gờ kính vốn đã sáng mới lấp lánh, mặt vải giữ nguyên
       c+=a.a*vec3(1.,.97,.90)*(kg*la*.10+go*(la*.34+.22*ne*ne*ne)); c+=a.a*vk*smoothstep(.38,.8,mn)*.16*vec3(sin(p.x*.09+p.y*.05+t),sin(p.x*.09+p.y*.05+t+2.1),sin(p.x*.09+p.y*.05+t+4.2)); // ánh cầu vồng mảnh trong viền kính
@@ -113,7 +114,7 @@ window.canhXuan = canh => {
   }`;
   const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-  const u = Object.fromEntries('P U W G R T M N K t A S C'.split(' ').map(n => [n, gl.getUniformLocation(pr, n)]));
+  const u = Object.fromEntries('P U W G R T M N K t A S C B Bm'.split(' ').map(n => [n, gl.getUniformLocation(pr, n)]));
   const luoi = (n, m) => { // lưới tam giác, cành hoa cần nhiều ô để uốn mềm
     const p = []; for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) for (const [i, j] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]) p.push((x + i) / n, (y + j) / m);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
@@ -124,13 +125,13 @@ window.canhXuan = canh => {
   const anh = {};
   const nap = src => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    return {x, r: src.height / src.width} };
+    return {x, r: src.height / src.width, b: src.tagName === 'IMG' && window.SANG?.gl || 1} };
   const canhHoa = (a, b) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64; const m = g.createRadialGradient(32, 50, 2, 32, 30, 32); m.addColorStop(0, b); m.addColorStop(1, a); g.fillStyle = m; g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(4, 44, 8, 8, 30, 8); g.lineTo(32, 13); g.lineTo(34, 8); g.bezierCurveTo(56, 8, 60, 44, 32, 60); g.fill(); return c };
 
   let W, H, dpr, chay = false, thay = true, id, t0 = performance.now(), cham = 0, dem = 0, muc = 0, truoc = 0;
   const gust = t => Math.sin(t * .9) + .5 * Math.sin(t * 1.7 + 1.3) + .3 * Math.sin(t * 2.9);
   const ve = (tx, x, y, w, h, {uv = [0, 0, 1, 1], piv = [.5, .5], rot = 0, gio = 0, ben = 0, rung = 0, t = 0, mo = 1, luoi: o = O1, k = 0, mau = [1, 1, 0, 1]} = {}) => {
-    gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k); gl.uniform4fv(u.C, mau);
+    gl.uniform4f(u.P, x, y, w, h); gl.uniform4fv(u.U, uv); gl.uniform4f(u.W, gio, t, ben, rung); gl.uniform3f(u.G, piv[0], piv[1], rot); gl.uniform1f(u.A, mo); gl.uniform1f(u.K, k); gl.uniform4fv(u.C, mau); gl.uniform1f(u.B, tx?.b || 1);
     if (tx) gl.bindTexture(gl.TEXTURE_2D, tx.x); gl.bindVertexArray(o.vao); gl.drawArrays(gl.TRIANGLES, 0, o.n);
   };
   const MAY = [['m1', .17, .06, .30, 7], ['m2', .12, .02, .70, 11], ['m3', .10, .10, .52, 9], ['m2', .08, .11, .08, 6], ['m3', .13, .01, .02, 13]]; // mây sau núi
@@ -245,6 +246,7 @@ window.canhXuan = canh => {
   }
   const bat = () => { const nen = !document.hidden && thay && W; if (nen && !chay) { chay = true; truoc = 0; id ||= requestAnimationFrame(lap) } else if (!nen) chay = false };
   Promise.all(Object.entries(TEN).map(([k, n]) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok([k, i]); i.onerror = ko; i.src = n + '.webp' + PB }))).then(async ds => {
+    await window.CHO_SANG; gl.uniform1f(u.Bm, window.SANG?.gl || 1);
     for (const [k, i] of ds) anh[k] = nap(i);
     const bd = new Image(); bd.src = 'ban-do-gio.png' + PB; await bd.decode(); gl.activeTexture(gl.TEXTURE1); nap(bd); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.M, 1); gl.uniform1i(u.N, 2);
     { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; const m = g.createRadialGradient(16, 16, 0, 16, 16, 16); m.addColorStop(0, '#FFFBE6'); m.addColorStop(.25, '#FFEFAECC'); m.addColorStop(1, '#FFE08A00'); g.fillStyle = m; g.fillRect(0, 0, 32, 32); anh.bui = nap(c) }
