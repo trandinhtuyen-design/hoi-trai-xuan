@@ -222,7 +222,7 @@ async function mucKQ(ngam) {
   if (location.hash !== '#quan-tri' || muc !== 'kq' || !$('#khung')) return;
   if (!k.ok) { if (!ngam) khung(loi(k.error)); return }
   kq = k; const max = Math.max(1, ...kq.rows.map(r => r.votes));
-  khung(`<div class="dong"><div class="so"><div><b>${so(kq.votes)}</b>lượt vote</div><div><b>${so(kq.voters)}</b>người vote</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>${Date.now() < NGAY_THAT ? '<p class="nho">Đang thử nghiệm: kết quả tự xóa lúc 00:00 mỗi ngày, đến hết 3/1/2027.</p>' : ''}
+  khung(`<div class="dong"><div class="so"><div><b>${so(kq.votes)}</b>lượt vote</div><div><b>${so(kq.voters)}</b>người vote</div></div>${nutI('tin', 'Cách xếp hạng', 'data-xh')}</div>${Date.now() < CHINH_THUC ? '<p class="nho">Đang chạy thử: vote tự xóa lúc 00:00 mỗi ngày. Lần xóa cuối là 14:00 ngày 4/1/2027, sau đó tính chính thức.</p>' : ''}
     <ol class="bxh">${kq.rows.map(r => `<li class="${r.rank && r.rank <= 3 ? 'top' : ''}"><span class="h">${r.rank || '–'}</span><div><b>${esc(r.name)}</b>${r.unit ? `<small class="hm"> · ${esc(r.unit)}</small>` : ''}<div class="thanhd"><i style="width:${r.votes / max * 100}%"></i></div></div><div class="d">${so(r.votes)}<small>vote</small></div></li>`).join('')}</ol>`);
   clearInterval(hen); hen = setInterval(() => document.hidden || mucKQ(true), 30000);
 }
@@ -398,7 +398,7 @@ function mucCD() {
   $('#fcd').oninput = e => { const k = e.target.id.slice(2); if (k in cd) { cd[k] = k === 'percent' ? Number(e.target.value) : e.target.value; banSua = true; luot() } };
   $('#fcd').onsubmit = e => { e.preventDefault(); luu('saveSettings', {settings: cd}, () => { cd = null; apDung(); veQT() }) };
 }
-const NGAY_THAT = Date.parse('2027-01-04T00:00:00+07:00'); // khớp với NGAY_THAT trong Code.gs
+const CHINH_THUC = Date.parse('2027-01-04T14:00:00+07:00'); // khớp với CHINH_THUC trong Code.gs
 const boSua = () => { banSua = false; sua = dsHM = cd = nvDS = null; nvTim = '' };
 const roiDi = async () => !banSua || await xacNhan('Bỏ thay đổi chưa lưu?', '', 'Bỏ thay đổi', 'Ở lại');
 addEventListener('beforeunload', e => { if (banSua) e.preventDefault() });
