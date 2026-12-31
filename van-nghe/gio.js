@@ -57,16 +57,15 @@ window.canhXuan = canh => {
   }
   void main(){
     if(K<.5){ vec4 c=texture(T,uv)*A; c.rgb*=mix(vec3(1.),C.rgb,C.a); o=c;  // ảnh rời, nhuộm màu đêm
-    }else if(K>12.5){                                      // cành hoa có ánh lồng đèn hắt vào. V[0]: tâm lồng đèn và tầm chiếu (px), V[1].x: đèn đang sáng cỡ nào
-      vec4 c=texture(T,uv)*A; if(c.a<.004){ o=vec4(0.); return; } vec2 e=2.2/vec2(textureSize(T,0)),v=V[0].xy-q; float r=length(v)/V[0].z; v/=max(length(v),1.);
-      #define CAO(o) dot(textureLod(T,uv+(o)*e*2.,1.6),vec4(.30,.45,.15,.35))
-      vec2 n=vec2(CAO(vec2(-1.,0.))-CAO(vec2(1.,0.)),CAO(vec2(0.,-1.))-CAO(vec2(0.,1.)))*3.2; n/=max(1.,length(n));       // cánh hoa nghiêng về phía nào, suy từ chỗ sáng tối của ảnh
-      float g=dot(c.rgb,vec3(.3,.55,.15)),huong=clamp(.52-.80*dot(n,v),0.,1.4),xa=1.28*exp(-r*3.1)*V[1].x;                        // mặt quay về phía đèn thì sáng, khuất thì tối
-      vec3 am=mix(vec3(1.,.50,.20),vec3(1.,.72,.38),exp(-r*4.5)),nen=c.rgb*C.rgb*mix(1.,.86,min(xa,1.));
-      nen+=c.rgb*am*xa*huong*2.5;                                                                                             // ánh đèn ấm hắt lên cánh hoa, lá, vỏ cây
-      nen+=c.rgb*c.rgb*vec3(1.,.55,.25)*xa*.55;                                                                              // cánh hoa mỏng nên ánh đèn thấm qua
-      nen+=am*c.a*pow(clamp(-dot(n,v),0.,1.),2.5)*xa*(.10+.55*g);                                                            // mép cánh bắt sáng
-      o=vec4(min(nen,vec3(c.a)),c.a);
+    }else if(K>12.5){                                      // cành hoa trong đêm có lồng đèn bên cạnh. V[0]: tâm lồng đèn và tầm chiếu (px), V[1].x: đèn đang sáng cỡ nào
+      vec4 c=texture(T,uv,-.6); if(c.a<.004){ o=vec4(0.); return; }
+      vec4 m=textureLod(T,uv,log2(float(textureSize(T,0).x)/260.)); vec3 a=c.rgb/c.a,b=m.rgb/max(m.a,.05); a=clamp(a+(a-b)*.30*smoothstep(.5,1.,m.a),0.,1.); // giữ rõ gân cánh và nhụy
+      a=pow(a,vec3(2.2)); vec2 v=V[0].xy-q; float r=length(v)/V[0].z; v/=max(length(v),1.);
+      #define DAY(d) textureLod(T,uv+d,5.).a
+      vec2 n=vec2(DAY(vec2(-.05,0.))-DAY(vec2(.05,0.)),DAY(vec2(0.,-.06))-DAY(vec2(0.,.06)));                              // chỉ xét cả chùm hoa quay về đâu, không đắp khối từng cánh
+      float xa=V[1].x/(1.+r*r*9.)*smoothstep(1.35,.25,r),huong=clamp(1.-.75*dot(n,v),.45,1.6);
+      vec3 l=vec3(.25,.255,.35)+mix(vec3(1.,.60,.30),vec3(1.,.80,.56),exp(-r*4.))*xa*huong*2.35;                              // trăng đêm dịu mát + ánh đèn ấm
+      a*=l; a=a*(1.+a*.12)/(1.+a*.45); o=vec4(pow(a,vec3(.4545))*c.a,c.a)*A;
     }else if(K<1.5){                                       // trời sao: quay thật chậm quanh một điểm dưới chân trời
       float g=.16*sin(t*.016); vec2 z=q/R.x-vec2(.5,.95),v=vec2(z.x*cos(g)-z.y*sin(g),z.x*sin(g)+z.y*cos(g));
       vec2 w=(v+vec2(.5,.95)+vec2(.30+.05*sin(t*.011),.26))/vec2(1.62,1.08);
@@ -140,7 +139,9 @@ window.canhXuan = canh => {
   const O1 = luoi(1, 1), O40 = luoi(40, 30);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const anh = {};
-  const nap = (src, cuon = gl.CLAMP_TO_EDGE) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+  // Samsung Internet ở chế độ tối làm tối 30% mọi <img> đưa thẳng vào WebGL; vẽ qua canvas trước thì giữ nguyên màu
+  const nguyen = i => { if (!window.EPTOI || !(i instanceof HTMLImageElement)) return i; const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return c };
+  const nap = (src, cuon = gl.CLAMP_TO_EDGE) => { src = nguyen(src); const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, cuon], [gl.TEXTURE_WRAP_T, cuon]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return {x, r: src.height / src.width, kt: [src.width, src.height]} };
   const quang = (...m) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64; const s = g.createRadialGradient(32, 32, 0, 32, 32, 32); m.forEach(([a, b]) => s.addColorStop(a, b)); g.fillStyle = s; g.fillRect(0, 0, 64, 64); return c };
@@ -302,7 +303,7 @@ window.canhXuan = canh => {
     for (const h of HOA) { const p = (h.p + t * h.v) % 1, z = (hep ? 5.5 : 8) * h.s, x = W * (p * 1.15 - .05) + Math.sin(t * .6 + h.y * 20) * 22 + gust(t - h.y) * (hep ? 7 : 14), y = H * (.10 + h.y * .35 + p * .62) + Math.sin(t * .9 + h.p * 30) * 10, xoay = Math.abs(Math.cos(t * 1.1 + h.p * 40)) * .8 + .2; ve(anh[h.k], x, y, z * xoay, z, {rot: t * .6 + h.p * 30, mo: Math.min(1, p * 8, (1 - p) * 6) * .9, mau: [.78, .70, .74, 1]}) }
     veChu();
   }
-  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; const cungCo = Math.abs(r.width - W) < .5 && Math.abs(r.height - H) < .5; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [2.5, 2, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { giuChu = cungCo && (giuChu || !choChu); choChu = true; if (!giuChu) canh.classList.remove('chukinh', 'logokinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK && !giuChu ? 120 : 0) } // chỉ đổi độ nét thì giữ chữ kính cũ cho tới khi có bản mới, không chớp
+  function co() { const r = canh.getBoundingClientRect(); if (!r.width) return; const cungCo = Math.abs(r.width - W) < .5 && Math.abs(r.height - H) < .5; W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, (W < 640 ? [3, 2.25, 1.5] : [2, 1.4, 1])[muc]); cv.width = W * dpr; cv.height = H * dpr; if (chuK) { giuChu = cungCo && (giuChu || !choChu); choChu = true; if (!giuChu) canh.classList.remove('chukinh', 'logokinh') } clearTimeout(henChu); henChu = setTimeout(dungChu, chuK && !giuChu ? 120 : 0) } // chỉ đổi độ nét thì giữ chữ kính cũ cho tới khi có bản mới, không chớp
   const it = matchMedia('(prefers-reduced-motion:reduce)');
   function lap(g) {
     id = 0; if (!chay) return;
