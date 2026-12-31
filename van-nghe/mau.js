@@ -27,6 +27,7 @@ window.MAU = (() => {
     if (a === 'saveItem') { const p = structuredClone(d.item), i = D.items.findIndex(x => x.id === p.id); if (i < 0) D.items.push({...p, id: 'TM' + String(D.items.length + 1).padStart(2, '0')}); else D.items[i] = p; return qt() }
     if (a === 'deleteItem') { const p = D.items.find(x => x.id === d.id); if (phieu.some(x => x.p === d.id)) { p.show = false; return {...qt(), note: 'Tiết mục đã có người chấm nên chỉ được ẩn'} } D.items = D.items.filter(x => x !== p); return qt() }
     if (a === 'saveSettings') { D.settings = {...d.settings, open: D.settings.open}; return qt() }
+    if (a === 'setPin') return {...qt(), note: 'Đã đổi mã quản trị'};
     if (a === 'setOpen') { D.settings.open = d.open; return qt() }
     const rows = cfg().items.map(p => { const x = phieu.filter(y => y.p === p.id).map(y => y.d), total = x.reduce((m, y) => m + y, 0); return {id: p.id, name: p.name, unit: p.unit, n: x.length, total, avg: x.length ? total / x.length : 0, dist: [5, 6, 7, 8, 9, 10].map(k => x.filter(y => y === k).length)} }).sort((x, y) => y.avg - x.avg);
     rows.forEach((r, i) => r.rank = !r.n ? null : i && rows[i - 1].avg === r.avg ? rows[i - 1].rank : i + 1);

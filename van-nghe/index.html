@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a1440">
 <link rel="icon" href="logo-dmx.png">
-<link rel="preload" as="image" href="dem-rong.webp?v=f10741a5" media="(min-width:640.1px)" fetchpriority="high">
-<link rel="preload" as="image" href="dem-dt.webp?v=f10741a5" media="(max-width:640px)" fetchpriority="high">
-<link rel="preload" as="image" href="ten-kinh.webp?v=f10741a5">
+<link rel="preload" as="image" href="dem-rong.webp?v=a3afef0f" media="(min-width:640.1px)" fetchpriority="high">
+<link rel="preload" as="image" href="dem-dt.webp?v=a3afef0f" media="(max-width:640px)" fetchpriority="high">
+<link rel="preload" as="image" href="ten-kinh.webp?v=a3afef0f">
 <link rel="preload" as="image" href='khung-kinh.webp?v=dbd85224'>
 <link rel="preload" as="image" href='giot-kinh.webp?v=dbd85224'>
 <link rel="preload" as="image" href='nen-kinh.webp?v=dbd85224'>
@@ -172,11 +172,11 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 .canh .nen,.canh .chu{opacity:0;transition:opacity .4s}.canh.canhdu .nen,.canh.canhdu .chu{opacity:1}
 .canh .gio{opacity:0;transition:opacity .5s}.canh.cdong .gio{opacity:1}
 .canh.anhten h1{position:relative;color:transparent;background:none;filter:none}
-.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=f10741a5) 50%/100% 100%}
+.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=a3afef0f) 50%/100% 100%}
 @media(max-width:640px){.canh::before{background-image:url(data:image/webp;base64,UklGRlYBAABXRUJQVlA4IEoBAAAQCACdASokAB4APwF4slOrJySiqrgIAWAgCWwAnTM9wr+rq2c+BZPhEhoJY47Pq6zgAGPhHsi6+FCKuAQ9sB3Z5nICUkJzZkUAAP70tm/shNSpWKwa8AHJcWUG9mC/jyobVHBYgecB96YEOfiCSj/D53duT1PtEYQL2UHAjfa3wWwvLwVe4H5AniH6tkCXHjfpiFpBeqLts6/1lH4vu7A4ohRuWc5bgK+0WTArbsIb9zREJ3MYqRCCM1RI7jJiOHVKykh8BxnHmYvgxvwTAduKcUWYF3glqiAr+aDNgFdJ5hEDbIrRWTmT3njekxizXSyvIEItaKuomHN7Htg6VrgRX4NkzVafp1Wi5OmJol74Gp0XiXC3ykLDs/mSR93Lf1OFM8ELrqCSrcQpDZCUJ1Qz/p/fQx1pqbzcPc2aUNsNewqmX/BLxOhscAA=)}}
 @media(prefers-reduced-motion:reduce){.canh .nen,.canh .chu,.canh .gio{transition:none}}
 </style>
-<link rel="stylesheet" href="kinh.css?v=f10741a5">
+<link rel="stylesheet" href="kinh.css?v=a3afef0f">
 </head>
 <body>
 
@@ -185,14 +185,14 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner văn nghệ hội trại" hidden>
  <div class="canh anhten" id="canh">
-  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=f10741a5"><img class="nen" src="dem-rong.webp?v=f10741a5" alt=""></picture>
-  <div class="chu"><img class="logo" src="logo-kinh.webp?v=f10741a5" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
+  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=a3afef0f"><img class="nen" src="dem-rong.webp?v=a3afef0f" alt=""></picture>
+  <div class="chu"><img class="logo" src="logo-kinh.webp?v=a3afef0f" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
 <script>
 (() => { // tên đã đổi trong trang quản trị thì dùng chữ thường ngay từ đầu; ảnh nền, logo, tiêu đề cùng sẵn sàng mới hiện
   const c = document.getElementById('canh'), h = document.getElementById('ten'), t = new Image(); let ten; try { ten = localStorage.getItem('vn-ten') } catch {}
-  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = 'ten-kinh.webp?v=f10741a5';
+  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = 'ten-kinh.webp?v=a3afef0f';
   Promise.race([Promise.all([c.querySelector('.nen'), c.querySelector('.logo'), ...(t.src ? [t] : [])].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 5000))]).then(() => c.classList.add('canhdu'));
 })();
 </script>
@@ -203,11 +203,11 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 <dialog id="hoi"></dialog><dialog id="xem"></dialog><div id="nhac" role="status" hidden></div>
 
 
-<script src="config.js?v=f10741a5"></script>
-<script src="qrcode.js?v=f10741a5"></script>
-<script src="mau.js?v=f10741a5"></script>
-<script src="gio.js?v=f10741a5"></script>
-<script src="app.js?v=f10741a5"></script>
-<script src="kinh.js?v=f10741a5"></script>
+<script src="config.js?v=a3afef0f"></script>
+<script src="qrcode.js?v=a3afef0f"></script>
+<script src="mau.js?v=a3afef0f"></script>
+<script src="gio.js?v=a3afef0f"></script>
+<script src="app.js?v=a3afef0f"></script>
+<script src="kinh.js?v=a3afef0f"></script>
 </body>
 </html>

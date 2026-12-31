@@ -22,7 +22,7 @@ async function api(action, data = {}) {
     try {
       const r = await fetch(CH.API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data}), signal: ngat.signal});
       const j = await r.json();
-      if (j.ok || !['busy', 'server'].includes(j.error)) { j.lan = i; return j }
+      if (j.ok || !['busy', 'server'].includes(j.error)) { j.lan = i; if (j.error === 'pin') hetMa(data.pin); return j }
       cuoi = j;
     } catch { cuoi = {ok: false, error: 'net'} } finally { clearTimeout(hen) }
     if (['saveItem', 'upload'].includes(action) && cuoi.error === 'net') break; // tránh thêm trùng khi không rõ lần trước đã lưu chưa
@@ -36,7 +36,7 @@ const DIEM = [5, 6, 7, 8, 9, 10];
 const LOI = {
   net: 'Mạng yếu, chưa ghi nhận được. Bấm lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
   login: 'Hãy đăng nhập lại.', nostaff: 'Mã nhân viên này không có trong danh sách. Kiểm tra lại mã hoặc hỏi ban tổ chức.', nolist: 'Ban tổ chức chưa cập nhật danh sách nhân viên.', code: 'Chưa nhập mã nhân viên.', staffname: 'Chưa nhập họ tên.', rows: 'File không có dòng nào dùng được.', trungma: 'Mã này đang là của người khác trong danh sách. Kiểm tra lại mã.', matnv: 'Không còn thấy người này trong danh sách. Tải lại trang rồi thử lại.', closed: 'Cổng chấm điểm đã đóng. Cảm ơn bạn đã tham gia!', item: 'Không tìm thấy tiết mục này. Hãy tải lại trang.',
-  pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên tiết mục.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
+  pin: 'Mã quản trị chưa đúng.', pindoi: 'Mã quản trị đã được đổi. Hãy nhập mã mới.', pinngan: 'Mã mới cần từ 6 đến 60 ký tự.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên tiết mục.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
 const ghiPhien = s => { S.session = s; if (!THU) phien.ghi(s) };
@@ -151,7 +151,7 @@ async function veQT(e) {
   if (!QT && pin && !e) { const k = await api('admin', {pin}); if (k.ok) QT = k; else { e = k.error; if (e === 'pin') { pin = ''; maQT.ghi(null) } } }
   if (location.hash !== '#quan-tri') return;
   if (!QT) {
-    main.innerHTML = ghiThu() + `<form class="to" id="fpin"><h2>Quản trị</h2><label class="nhan" for="pin">Mã quản trị</label><input class="o" id="pin" autocomplete="off" required ${THU ? 'placeholder="Xem thử: gõ gì cũng được"' : ''}>${e ? loi(e) : ''}
+    main.innerHTML = ghiThu() + `<form class="to" id="fpin"><h2>Quản trị</h2><label class="nhan" for="pin">Mã quản trị</label><input class="o" id="pin" autocomplete="off" autocapitalize="off" spellcheck="false" required ${THU ? 'placeholder="Xem thử: gõ gì cũng được"' : ''}>${e ? loi(e) : ''}
      <div class="gui"><button class="link" type="button" data-mo="">Quay lại</button><button class="btn">Mở</button></div></form>`;
     $('#fpin').onsubmit = ev => { ev.preventDefault(); pin = $('#pin').value.trim(); $('#fpin .btn').disabled = true; if (!THU) maQT.ghi(pin); veQT() };
     return;
@@ -162,6 +162,8 @@ async function veQT(e) {
     <div class="chon">${Object.entries(MUC).map(([k, t]) => `<button class="btn phu" data-muc="${k}" aria-pressed="${muc === k}">${t}</button>`).join('')}</div></div><div id="khung"></div></section>`;
   ({kq: mucKQ, ph: mucPH, tm: mucTM, nv: mucNV, qr: mucQR, cd: mucCD})[muc]();
 }
+// Mã đã đổi ở máy khác: thoát ra ngay, không để trang tự tải lại bằng mã cũ rồi bị khóa vì nhập sai nhiều lần
+const hetMa = cu => { if (QT && cu === pin && !banSua) setTimeout(() => { if (!QT || cu !== pin) return; QT = dsNV = null; pin = ''; maQT.ghi(null); clearInterval(hen); if (location.hash === '#quan-tri') veQT('pindoi') }) };
 const khung = h => $('#khung').innerHTML = h;
 async function luu(action, data, xong) {
   const b = $('#luu'), t = b.textContent; b.disabled = true; b.textContent = 'Đang lưu…'; $('#loi').innerHTML = '';
@@ -326,7 +328,19 @@ function mucCD() {
   khung(`<form class="sua" id="fcd"><label>Tiêu đề<input class="o" id="c-title" maxlength="80" value="${esc(cd.title)}" required></label>
    <div class="o-nhan">Banner ngang, hiện trọn không cắt (khoảng 1600 × 900)<div class="kho" id="khob"></div></div>
    <label>Thể lệ, hiện khi bấm dấu ?<textarea class="o" id="c-guide" rows="5" maxlength="3000">${esc(cd.guide)}</textarea></label>
-   <div id="loi"></div><div class="daylen"><button class="btn" id="luu">Lưu cài đặt</button></div></form>`);
+   <div id="loi"></div><div class="daylen"><button class="btn" id="luu">Lưu cài đặt</button></div></form>
+   <form class="onv sua" id="fpinmoi"><h3>Đổi mã quản trị</h3><label>Mã hiện tại<input class="o" type="password" id="p-cu" autocomplete="off" required></label>
+    <div class="hai"><label>Mã mới, ít nhất 6 ký tự<input class="o" type="password" id="p-moi" maxlength="60" autocomplete="new-password" required></label><label>Nhập lại mã mới<input class="o" type="password" id="p-lai" maxlength="60" autocomplete="new-password" required></label></div>
+    <p class="nho">Người đang dùng mã cũ sẽ phải nhập mã mới. Quên mã thì xem trong Google Sheet, tab Cấu hình, dòng Mã quản trị.</p><div id="p-loi"></div><div><button class="btn">Đổi mã</button></div></form>`);
+  $('#fpinmoi').onsubmit = async e => {
+    e.preventDefault(); const cu = $('#p-cu').value.trim(), moi = $('#p-moi').value.trim(), b = $('#fpinmoi .btn'); if (b.disabled) return;
+    const bao = (t, o) => { $('#p-loi').innerHTML = `<p class="loi" role="alert">${t}</p>`; $(o)?.focus() }; $('#p-loi').innerHTML = '';
+    if (moi.length < 6) return bao(LOI.pinngan, '#p-moi'); if (moi !== $('#p-lai').value.trim()) return bao('Hai lần nhập mã mới chưa giống nhau.', '#p-lai'); if (moi === cu) return bao('Mã mới đang giống mã hiện tại.', '#p-moi');
+    b.disabled = true; b.textContent = 'Đang đổi…'; const k = await api('setPin', {pin: cu, moi});
+    if (k.ok) { pin = moi; if (!THU) maQT.ghi(pin); QT = k; nhac(k.note || 'Đã đổi mã quản trị') }
+    if (!$('#fpinmoi')) return; b.disabled = false; b.textContent = 'Đổi mã';
+    if (k.ok) return $('#fpinmoi').reset(); bao(k.error === 'pin' ? 'Mã hiện tại chưa đúng.' : k.error === 'net' ? 'Mạng yếu, chưa rõ đã đổi chưa. Bấm Đổi mã lại nhé.' : LOI[k.error] || LOI.server, '#p-cu');
+  };
   const veB = dang => {
     $('#khob').innerHTML = cd.banner ? `<div>${img(cd.banner, 600)}<span class="nut"><span></span><button type="button" id="bob">Dùng cảnh sân khấu</button></span></div>` : `<label class="them">${dang ? 'Đang tải…' : '+ Chọn banner'}<input type="file" id="c-anh" accept="image/*"></label>`;
     if ($('#bob')) $('#bob').onclick = () => { cd.banner = ''; banSua = true; veB() };
