@@ -148,7 +148,7 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents);
     try { donKetQuaThu(); } catch (err) { console.error(err && err.stack || err); }
     const ham = { boot: boot_, login: login_, vote: vote_, results: results_,
-      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, staff: dsNhanVien_, saveStaff: luuNhanVien_, deleteStaff: xoaNhanVien_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
+      admin: admin_, savePaper: luuBao_, saveCriteria: luuHangMuc_, setCount: datSoTo_, deletePaper: xoaBao_, staff: dsNhanVien_, saveStaff: luuNhanVien_, deleteStaff: xoaNhanVien_, editStaff: suaNhanVien_, setPin: doiMaQT_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -437,6 +437,44 @@ function xoaNhanVien_(q) {
   });
 }
 
+/** Sửa mã và họ tên của một người. Vote đã gửi chuyển theo sang mã mới, nên đổi mã không làm mất vote và cũng không có thêm lượt. */
+function suaNhanVien_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const cu = goc_(chuanMa_(q.code)), ma = chuanMa_(q.ma), moi = goc_(ma), ten = cat_(q.name, 120);
+  if (!ma || !ten) return { ok: false, error: 'nvthieu' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  try {
+    CacheService.getScriptCache().remove('nv');
+    const ds = nhanVien_(), i = ds.findIndex(r => goc_(r[0]) === cu);
+    if (i < 0) return { ok: false, error: 'nvmat' };
+    if (ds.some((r, k) => k !== i && goc_(r[0]) === moi)) return { ok: false, error: 'nvtrung' };
+    const sh = tab_(TAB.phieu), phieu = bang_(TAB.phieu, COT_PHIEU.length).map((r, k) => ({ d: k + 2, bao: String(r[0]).split('|')[0], s: String(r[0]).split('|')[1] }));
+    const cua = phieu.filter(p => p.s === 'NV:' + cu);
+    if (moi !== cu && cua.length && phieu.some(p => p.s === 'NV:' + moi)) return { ok: false, error: 'nvphieu' };
+    ds[i] = [ma, ten]; ghiNV_(ds);
+    cua.forEach(p => {
+      sh.getRange(p.d, 1).setValue(p.bao + '|NV:' + moi);
+      sh.getRange(p.d, 5, 1, 2).setValues([[chu_(ma), chu_(ten)]]);
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return Object.assign(duLieuQT_(), { note: 'Đã sửa ' + ten });
+}
+/** Đổi mã quản trị ngay trên web. Quên mã thì xem hoặc sửa ở tab Cấu hình của Sheet. */
+function doiMaQT_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const moi = String(q.moi || '').trim();
+  if (moi.length < 6 || moi.length > 60) return { ok: false, error: 'pinngan' };
+  return coKhoa_(() => {
+    const ten = bang_(TAB.cfg, 1).map(r => String(r[0]).trim());
+    let i = ten.indexOf('Mã quản trị');
+    if (i < 0) { i = ten.length; tab_(TAB.cfg).getRange(i + 2, 1).setValue('Mã quản trị'); }
+    tab_(TAB.cfg).getRange(i + 2, 2).setValue("'" + moi); // luôn lưu dạng chữ
+    return 'Đã đổi mã quản trị';
+  });
+}
+
 /** Nhận ảnh đã thu nhỏ từ trình duyệt, lưu vào Drive, cho phép người có link xem. */
 function taiAnh_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
@@ -569,5 +607,5 @@ function bang_(ten, soCot) {
   return n > 0 ? sh.getRange(2, 1, n, soCot || sh.getLastColumn()).getValues() : [];
 }
 /** Giữ nguyên dạng chữ: không để Sheet hiểu thành công thức, số hay ngày tháng. */
-function chu_(s) { s = String(s); return /^[=+\-@']/.test(s) || /^[\d\s.,:\/%-]+$/.test(s) ? "'" + s : s; }
+function chu_(s) { s = String(s); return /^[=+\-@']/.test(s) || /^[\d\s.,:\/%-]+$/.test(s) || /^([\d.]+e[+-]?\d+|true|false)$/i.test(s) ? "'" + s : s; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
