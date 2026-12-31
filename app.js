@@ -12,13 +12,14 @@ const IC = {hoi: '<circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.9 2.9 0 1 
 const nutI = (k, nhan, d) => `<button type="button" class="i ${k === 'x' ? 'x' : ''}" aria-label="${esc(nhan)}" ${d}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></button>`;
 
 /* ---------- Gọi máy chủ, tự thử lại khi mạng yếu hoặc đông người ---------- */
-async function api(action, data = {}) {
+async function api(action, data = {}, bao) {
   data = {session: S.session, ...data};
   if (THU) return MAU(action, data);
   let cuoi;
-  for (let i = 0; i < 4; i++) {
-    if (i) await new Promise(r => setTimeout(r, 700 * 2 ** i * (.6 + Math.random() * .8)));
-    const ngat = new AbortController(), hen = setTimeout(() => ngat.abort(), action === 'upload' ? 90000 : 30000);
+  const lanToi = ['boot', 'login', 'vote'].includes(action) ? 7 : 4; // gửi lại vote không bị tính hai lần, nên cứ kiên nhẫn gửi giúp người vote
+  for (let i = 0; i < lanToi; i++) {
+    if (i) { bao?.(i); await new Promise(r => setTimeout(r, Math.min(8000, 600 * 2 ** i) * (.5 + Math.random()))) } // giãn cách ngẫu nhiên để mọi người không gửi lại cùng một lúc
+    const ngat = new AbortController(), hen = setTimeout(() => ngat.abort(), action === 'upload' ? 90000 : action === 'vote' ? 50000 : 25000);
     try {
       const r = await fetch(CH.API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data}), signal: ngat.signal});
       const j = await r.json();
@@ -102,7 +103,8 @@ function ganDN() {
   f.onsubmit = async ev => {
     ev.preventDefault(); if (!o.value.trim() || n.disabled) return;
     n.disabled = o.readOnly = true; n.textContent = 'Đang kiểm tra…';
-    const k = await api('login', {ma: o.value});
+    let k = await api('login', {ma: o.value}, () => n.textContent = 'Đang đông người, chờ chút…');
+    if (k.ok) { if (k.config) S.cfg = k.config; else if (S.cfg.tam) await xongBoot; if (S.cfg.tam) k = {ok: false, error: 'server'} }
     if (!k.ok) { n.disabled = o.readOnly = false; n.textContent = 'Đăng Nhập'; $('#loidn').innerHTML = loi(k.error); o.select(); return }
     o.blur(); ghiPhien(k.session); S.user = k.user; nhanVote(k); docChon(); ve(); scrollTo(0, 0); nhac('Chào ' + k.user.name);
   };
@@ -110,7 +112,10 @@ function ganDN() {
 
 /* ---------- Người vote ---------- */
 const DAU = '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>';
-const nhanVote = k => S.voted = k.voted || {};
+const nhanVote = k => { S.voted = k.voted || {}; nhoMay() };
+// Nhớ nội dung trang và bài đã vote trên máy: lần sau mở là hiện ngay, máy chủ trả lời thì cập nhật lại
+const khoTrang = kho('dmx-trang', () => localStorage);
+const nhoMay = () => { if (!THU && S.cfg && !S.cfg.tam) khoTrang.ghi(JSON.stringify({cfg: S.cfg, phien: S.user ? S.session : null, user: S.user, voted: S.voted})) };
 const conLai = () => Math.max(0, S.cfg.quota - Object.keys(S.voted).length + S.bo.size - S.chon.size); // đã trừ các tờ đang chọn, cộng lại các tờ định bỏ
 // Các tờ đang chọn hoặc định bỏ được nhớ trên máy, quét mã tờ khác hay tải lại trang vẫn còn
 const khoChon = () => kho('dmx-chon-' + (S.user?.ma || ''), () => THU ? sessionStorage : localStorage);
@@ -170,7 +175,7 @@ function ve(e) {
     <ul class="luoi">${S.cfg.papers.map(p => `<li data-li="${esc(p.id)}"><button data-xem="${esc(p.id)}"><span class="t">${p.photos[0] ? img(p.photos[0], 400) : '<img class="tr" src="hoa-mai.webp" alt="">'}</span><b>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</b></button>${khungVote(p)}</li>`).join('')}</ul></section>` }
   ganDN(); capNhat();
 }
-let dangGui = false;
+let dangGui = false, soGui = 0;
 function chonVote(id) {
   if (S.chon.has(id)) S.chon.delete(id); else if (conLai()) S.chon.add(id); else return;
   ghiChon(); capNhat();
@@ -184,8 +189,8 @@ async function guiVote() {
   const ds = [...S.chon], bo = [...S.bo], ten = a => a.map(id => S.cfg.papers.find(p => p.id === id)?.name).filter(Boolean).map(esc).join(', ');
   const con = conLai() ? ` Bạn vẫn còn ${conLai()} lượt chưa dùng, dùng hay không tùy bạn.` : '';
   if (!await xacNhan(bo.length ? 'Gửi thay đổi?' : `Gửi vote cho ${ds.length} tờ?`, `${bo.length ? `<b>Bỏ:</b> ${ten(bo)}</p><p>${ds.length ? `<b>Vote thêm:</b> ${ten(ds)}` : 'Bạn chưa chọn bài thay thế.'}` : ten(ds) + '.'}</p><p>Bạn vẫn đổi được cho đến khi cổng vote đóng.${con}`, bo.length ? 'Gửi thay đổi' : 'Gửi vote')) return;
-  dangGui = true; moCua('<div class="tai"><img src="hoa-mai.webp" alt="">Đang gửi…</div>');
-  const k = await api('vote', {papers: ds, remove: bo}); dangGui = false;
+  dangGui = true; soGui++; moCua('<div class="tai"><img src="hoa-mai.webp" alt=""><span>Đang gửi…</span></div>');
+  const k = await api('vote', {papers: ds, remove: bo}, () => { const t = $('#hoi .tai span'); if (t) t.textContent = 'Đang đông người, đang tự gửi lại. Bạn giữ nguyên trang nhé…' }); dangGui = false;
   if (k.error === 'login') { ghiPhien(null); S.user = null; S.voted = {}; hoi.close(); ve('login'); return veDau() }
   if (k.error === 'closed') { S.cfg.open = false; S.chon.clear(); S.bo.clear(); ghiChon(); ve(); return moCua(`<h3>Cổng vote đã đóng</h3><p>Lần gửi này không được ghi nhận. Các vote đã gửi trước đó vẫn được tính.</p>`) }
   if (k.voted) { nhanVote(k); for (const id of ds) if (S.voted[id]) S.chon.delete(id); for (const id of bo) if (!S.voted[id]) S.bo.delete(id) }
@@ -198,7 +203,7 @@ async function guiVote() {
 let QT = null, kq = null, muc = 'kq', pin = maQT.doc() || '', hen, sua = null, dsHM = null, cd = null, banSua = false;
 const chepSau = o => JSON.parse(JSON.stringify(o));
 async function veQT(e) {
-  clearInterval(hen); main.className = 'rong';
+  clearInterval(hen); main.className = 'rong'; taiQR().catch(() => 0);
   if (!QT && pin && !e) { const k = await api('admin', {pin}); if (k.ok) QT = k; else { e = k.error; if (e === 'pin') { pin = ''; maQT.ghi(null) } } }
   if (location.hash !== '#quan-tri') return;
   if (!QT) {
@@ -371,7 +376,9 @@ function mucHM() {
 }
 
 // Mã QR
-function mucQR() {
+async function mucQR() {
+  try { await taiQR() } catch { return khung(loi('net')) }
+  if (muc !== 'qr' || !$('#khung')) return;
   const the = (ten, dv, ma, tai, chan) => `<div class="the"><div class="t"><img src="logo-dmx.png" alt="DMX"></div><h3>${esc(ten)}</h3><div class="dv">${esc(dv)}</div>${maQR(ma)}${THU ? '' : `<button class="link khongin" data-png="${esc(tai)}">Tải ảnh mã QR</button>`}<div class="c">${chan}</div></div>`;
   khung(`<div class="khongin"><div class="dong"><p><b>Quét một mã là vote được tất cả.</b></p>${nutI('tin', 'Hai loại mã QR', 'data-loaiqr')}</div>${THU ? '<p><b>Mã xem thử, chưa dùng để in.</b></p>' : `<p class="chon"><button class="btn" data-in="chung">In mã chung</button><button class="btn phu" data-in="rieng">In mã từng tờ</button></p>`}</div>
    <div class="qr" id="qrchung">${the(S.cfg.title, 'Vote báo tường', link(''), '', 'Mở Camera quét để vote')}</div><h3 class="khongin" style="margin:26px 0 12px">Mã từng tờ</h3>
@@ -412,6 +419,8 @@ addEventListener('beforeunload', e => { if (banSua) e.preventDefault() });
 
 /* ---------- Mã QR ---------- */
 const link = id => location.origin + location.pathname + (id ? '?bao=' + encodeURIComponent(id) : '');
+let maQRs; // bộ tạo mã QR chỉ quản trị mới cần nên tải riêng
+const taiQR = () => maQRs ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'qrcode.js' + PB; s.onload = ok; s.onerror = () => { maQRs = null; ko() }; document.head.append(s) });
 const qr = t => { const q = qrcode(0, 'Q'); q.addData(t); q.make(); return q };
 function maQR(t) {
   const q = qr(t), n = q.getModuleCount(); let d = '';
@@ -512,9 +521,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden || THU || !S.user || dangGui || Date.now() - lanXem < 60000) return;
   lanXem = Date.now(); const phien = S.session, k = await api('boot');
   if (!k.ok || !k.user || dangGui || S.session !== phien) return;
-  nhanVote(k); for (const id of [...S.chon]) if (S.voted[id]) S.chon.delete(id); for (const id of [...S.bo]) if (!S.voted[id]) S.bo.delete(id);
-  while (S.chon.size && Object.keys(S.voted).length - S.bo.size + S.chon.size > S.cfg.quota) S.chon.delete([...S.chon].pop());
-  ghiChon(); capNhat();
+  capNhatVote(k);
 });
 // Đủ khung kính, nền, phông chữ rồi mới hiện phần dưới banner, để không thấy trang đổi dáng nhiều lần. Mạng quá chậm thì chờ tối đa 3,5 giây
 const hienTrang = async () => {
@@ -522,11 +529,34 @@ const hienTrang = async () => {
   await Promise.race([Promise.all([...anh, document.fonts?.ready]), new Promise(k => setTimeout(k, 3500))]);
   document.documentElement.classList.add('xong'); capNhat();
 };
+function capNhatVote(k) { // máy chủ trả về các bài đã vote mới nhất: giữ lại lựa chọn đang dở nếu còn hợp lệ
+  nhanVote(k); for (const id of [...S.chon]) if (S.voted[id]) S.chon.delete(id); for (const id of [...S.bo]) if (!S.voted[id]) S.bo.delete(id);
+  while (S.chon.size && Object.keys(S.voted).length - S.bo.size + S.chon.size > S.cfg.quota) S.chon.delete([...S.chon].pop());
+  ghiChon(); capNhat();
+}
+let xongBoot;
 (async () => {
-  const k = await api('boot');
-  if (!k.ok) { apDung.call; main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); hienTrang(); return banner('') }
-  S.cfg = k.config; S.user = k.user || null; nhanVote(k);
-  if (!k.user && S.session) ghiPhien(null);
-  docChon(); apDung(); ve(); hienTrang();
+  let nho = null; if (!THU) try { nho = JSON.parse(khoTrang.doc()) } catch {}
+  const qt = location.hash === '#quan-tri', cung = nho && nho.phien && nho.phien === S.session;
+  // Hiện trang ngay, không đợi máy chủ: người mới thấy ô nhập mã, người cũ thấy lại trang vote của mình
+  if (!qt && !THU && (cung || !S.session)) {
+    S.cfg = nho?.cfg || {tam: true, title: $('#ten').textContent, guide: '', banner: '', open: true, quota: 12, papers: [], criteria: []};
+    if (cung) { S.user = nho.user; S.voted = nho.voted || {} }
+    docChon(); apDung(); ve(); hienTrang();
+  }
+  const cu = S.cfg, phienCu = S.session, guiCu = soGui, cho = api('boot'); let k; xongBoot = cho.then(r => { if (r.ok && S.cfg?.tam) S.cfg = r.config }); k = await cho; await xongBoot;
+  if (!cu) {
+    if (!k.ok) { main.innerHTML = `<section class="to giua">${loi(k.error)}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); hienTrang(); return banner('') }
+    S.cfg = k.config; S.user = k.user || null; nhanVote(k);
+    if (!k.user && S.session) ghiPhien(null);
+    docChon(); apDung(); ve(); return hienTrang();
+  }
+  if (!k.ok || dangGui || soGui !== guiCu || location.hash === '#quan-tri') return;
+  const doi = JSON.stringify(cu) !== JSON.stringify(k.config); S.cfg = k.config;
+  if (doi && (cu.title !== k.config.title || cu.banner !== k.config.banner)) apDung();
+  if (S.session !== phienCu) { nhoMay(); return } // vừa đăng nhập hoặc thoát ra trong lúc chờ
+  if (S.user && !k.user) { ghiPhien(null); S.user = null; S.voted = {}; S.chon.clear(); S.bo.clear(); nhoMay(); return ve('login') }
+  if (S.user) { S.user = k.user; if (doi) ve(); return capNhatVote(k) }
+  nhoMay(); if (doi && cu.open !== k.config.open) ve();
 })();
 }
