@@ -12,7 +12,7 @@ const DA_DOI = 'Đã đổi'; // dấu của bản cũ ở cột G; nay vote b�
 const COT_BAO = ['Mã', 'Tên tờ báo', 'Đơn vị thực hiện', 'Hiển thị', 'Chủ đề', 'Nội dung', 'Ảnh'];
 const COT_HM = ['Mã', 'Tiêu chí', 'Diễn giải', 'Hiển thị'];
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập: chỉ cần đăng nhập một lần cho cả hội trại
-const NGAY_THAT = '2027-01-04'; // vote trước 00:00 ngày này là thử nghiệm, tự xóa lúc 00:00 mỗi ngày
+const CHINH_THUC = '2027-01-04T14:00:00+07:00'; // vote trước giờ này là chạy thử: tự xóa lúc 00:00 mỗi ngày và lần cuối đúng giờ này
 const TY_LE = 55; // mặc định: mỗi người được vote 55% tổng số tờ báo
 
 /* ---------- Cài đặt & menu ---------- */
@@ -112,18 +112,19 @@ function donPhieuDaHuy() {
 /* ---------- Giai đoạn thử nghiệm: kết quả tự xóa lúc 00:00 mỗi ngày ---------- */
 
 /**
- * Xóa các lượt vote thử của những ngày trước. Lần xóa cuối là 00:00 ngày NGAY_THAT; vote từ lúc đó trở đi là thật, không bao giờ bị xóa.
+ * Xóa các lượt vote thử của những ngày trước. Lần xóa cuối là đúng giờ CHINH_THUC; vote từ lúc đó trở đi là thật, không bao giờ bị xóa.
  * Chạy trước mọi yêu cầu từ web và khi mở Sheet, nên từ 00:00 không ai còn thấy vote thử của hôm trước.
  */
 function donKetQuaThu() {
-  const nay = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd'), ngay = nay < NGAY_THAT ? nay : NGAY_THAT;
+  const nay = new Date(), that = nay.getTime() >= new Date(CHINH_THUC).getTime();
+  const ngay = that ? CHINH_THUC : Utilities.formatDate(nay, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('DA_DON') === ngay) return;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return;
   try {
     if (props.getProperty('DA_DON') === ngay) return;
-    const moc = new Date(ngay + 'T00:00:00+07:00').getTime(), sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
+    const moc = new Date(that ? CHINH_THUC : ngay + 'T00:00:00+07:00').getTime(), sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
     if (ds.length && sh.getMaxRows() <= ds.length + 1) sh.insertRowsAfter(sh.getMaxRows(), 100); // Sheet không cho xóa hết dòng dưới tiêu đề
     for (let i = ds.length - 1; i >= 0; i--) {
       const cu = k => k >= 0 && !(new Date(ds[k][1]).getTime() >= moc);
