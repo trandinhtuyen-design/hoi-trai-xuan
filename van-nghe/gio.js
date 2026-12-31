@@ -58,7 +58,7 @@ window.canhXuan = canh => {
   void main(){
     if(K<.5){ vec4 c=texture(T,uv)*A; c.rgb*=mix(vec3(1.),C.rgb,C.a); o=c;  // ảnh rời, nhuộm màu đêm
     }else if(K>12.5){                                      // cành hoa có ánh lồng đèn hắt vào. V[0]: tâm lồng đèn và tầm chiếu (px), V[1].x: đèn đang sáng cỡ nào
-      vec4 c=texture(T,uv)*A; vec2 e=2.2/vec2(textureSize(T,0)),v=V[0].xy-q; float r=length(v)/V[0].z; v/=max(length(v),1.);
+      vec4 c=texture(T,uv)*A; if(c.a<.004){ o=vec4(0.); return; } vec2 e=2.2/vec2(textureSize(T,0)),v=V[0].xy-q; float r=length(v)/V[0].z; v/=max(length(v),1.);
       #define CAO(o) dot(textureLod(T,uv+(o)*e*2.,1.6),vec4(.30,.45,.15,.35))
       vec2 n=vec2(CAO(vec2(-1.,0.))-CAO(vec2(1.,0.)),CAO(vec2(0.,-1.))-CAO(vec2(0.,1.)))*3.2; n/=max(1.,length(n));       // cánh hoa nghiêng về phía nào, suy từ chỗ sáng tối của ảnh
       float g=dot(c.rgb,vec3(.3,.55,.15)),huong=clamp(.52-.80*dot(n,v),0.,1.4),xa=1.28*exp(-r*3.1)*V[1].x;                        // mặt quay về phía đèn thì sáng, khuất thì tối
