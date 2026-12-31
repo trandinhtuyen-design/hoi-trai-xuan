@@ -7,21 +7,24 @@ const kho = (k, ls) => ({ // bộ nhớ trình duyệt có thể bị chặn, we
   doc: () => { try { return ls().getItem(k) } catch { return null } },
   ghi: v => { try { v == null ? ls().removeItem(k) : ls().setItem(k, v) } catch {} }
 });
-const phien = kho('vn-phien', () => localStorage), maQT = kho('vn-qt', () => sessionStorage);
+const PB = new URL(document.currentScript.src).search, themJS = f => new Promise((ok, ko) => { const x = document.createElement('script'); x.src = f + PB; x.onload = ok; x.onerror = ko; document.head.append(x) });
+const phien = kho('vn-phien', () => localStorage), luuCH = kho('vn-ch', () => localStorage), luuToi = kho('vn-toi', () => localStorage), hangCho = kho('vn-cho', () => localStorage), maQT = kho('vn-qt', () => sessionStorage);
 const IC = {hoi: '<circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/>', tin: '<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.3v.1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'};
 const nutI = (k, nhan, d) => `<button type="button" class="i ${k === 'x' ? 'x' : ''}" aria-label="${esc(nhan)}" ${d}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></button>`;
 
 /* ---------- Gọi máy chủ, tự thử lại khi mạng yếu hoặc đông người ---------- */
-async function api(action, data = {}) {
+// Google chỉ xử lý 30 lượt cùng lúc nên giờ cao điểm có lượt bị từ chối: giãn cách rồi gửi lại, mỗi máy lệch nhau một chút
+const CHO = [0, .7, 1.5, 3, 5, 8, 12];
+async function api(action, data = {}, {lan = ['score', 'login'].includes(action) ? 7 : 5, bao} = {}) {
   data = {session: S.session, ...data};
   if (THU) return MAU(action, data);
   let cuoi;
-  for (let i = 0; i < (['score', 'login'].includes(action) ? 6 : 4); i++) {
-    if (i) await new Promise(r => setTimeout(r, 700 * 2 ** i * (.6 + Math.random() * .8)));
-    const ngat = new AbortController(), hen = setTimeout(() => ngat.abort(), action === 'upload' ? 90000 : 30000);
+  for (let i = 0; i < lan; i++) {
+    if (i) { bao?.(i); await new Promise(r => setTimeout(r, CHO[i] * 1000 * (.6 + Math.random() * .8))) }
+    const ngat = new AbortController(), hen = setTimeout(() => ngat.abort(), action === 'upload' ? 90000 : 25000);
     try {
-      const r = await fetch(CH.API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data}), signal: ngat.signal});
-      const j = await r.json();
+      const r = await fetch(CH.API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...data}), signal: ngat.signal}), chu = await r.text();
+      let j; try { j = JSON.parse(chu) } catch { j = {ok: false, error: 'busy'} } // Google trả về trang báo quá tải thay vì dữ liệu
       if (j.ok || !['busy', 'server'].includes(j.error)) { j.lan = i; if (j.error === 'pin') hetMa(data.pin); return j }
       cuoi = j;
     } catch { cuoi = {ok: false, error: 'net'} } finally { clearTimeout(hen) }
@@ -34,12 +37,16 @@ async function api(action, data = {}) {
 const S = {session: THU ? null : phien.doc(), user: null, diem: {}, chon: {}, gui: {}, loi: {}, cfg: null};
 const DIEM = [5, 6, 7, 8, 9, 10];
 const LOI = {
-  net: 'Mạng yếu, chưa ghi nhận được. Bấm lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
+  cho: 'Đang đông người nên chưa gửi được. Điểm của bạn đã được giữ, web đang tự gửi lại, bạn không cần bấm lại.', net: 'Mạng yếu, chưa ghi nhận được. Bấm lại nhé.', busy: 'Đang đông người chấm. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi thử lại.',
   login: 'Hãy đăng nhập lại.', nostaff: 'Mã nhân viên này không có trong danh sách. Kiểm tra lại mã hoặc hỏi ban tổ chức.', nolist: 'Ban tổ chức chưa cập nhật danh sách nhân viên.', code: 'Chưa nhập mã nhân viên.', staffname: 'Chưa nhập họ tên.', rows: 'File không có dòng nào dùng được.', trungma: 'Mã này đang là của người khác trong danh sách. Kiểm tra lại mã.', matnv: 'Không còn thấy người này trong danh sách. Tải lại trang rồi thử lại.', closed: 'Cổng chấm điểm đã đóng. Cảm ơn bạn đã tham gia!', item: 'Không tìm thấy tiết mục này. Hãy tải lại trang.',
   pin: 'Mã quản trị chưa đúng.', pindoi: 'Mã quản trị đã được đổi. Hãy nhập mã mới.', pinngan: 'Mã mới cần từ 6 đến 60 ký tự.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên tiết mục.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
-const ghiPhien = s => { S.session = s; if (!THU) phien.ghi(s) };
+const ghiPhien = s => { S.session = s; if (!THU) phien.ghi(s); if (!s) { luuToi.ghi(null); hangCho.ghi(null) } };
+// Mốc điểm thử: 00:00 mỗi ngày, lần cuối 14:00 ngày 4/1/2027. Dữ liệu nhớ trên máy của mốc trước thì bỏ
+const HET_THU = Date.parse('2027-01-04T14:00:00+07:00'), moc = (tre = 0) => { const t = Date.now() - tre; return t >= HET_THU ? HET_THU : Math.floor((t + 252e5) / 864e5) };
+const docJ = k => { try { return JSON.parse(k.doc()) } catch { return null } };
+const nhoMay = () => { if (THU) return; if (S.cfg?.items) luuCH.ghi(JSON.stringify(S.cfg)); if (S.user && S.session) luuToi.ghi(JSON.stringify({user: S.user, diem: S.diem, moc: moc()})) };
 const veDau = () => scrollTo({top: main.offsetTop - 12, behavior: 'smooth'});
 
 /* ---------- Cửa sổ nhỏ ---------- */
@@ -52,7 +59,7 @@ const xacNhan = (tieuDe, chu, nut, huy = 'Xem lại') => new Promise(ok => {
 });
 let henNhac; const nhac = t => { const n = $('#nhac'); n.textContent = t; n.hidden = false; clearTimeout(henNhac); henNhac = setTimeout(() => n.hidden = true, 2500) };
 const huongDan = () => moCua(`<h3>Cách chấm điểm</h3><ol><li>Nhập mã nhân viên của bạn rồi bấm <b>Đăng Nhập</b>.</li><li>Ở mỗi tiết mục, chọn số điểm từ <b>5 đến 10</b>.</li><li>Bấm <b>Xác Nhận</b> ngay tại tiết mục đó.</li></ol>
-  <p><b>Bấm Xác Nhận rồi thì không chấm lại và không sửa được.</b></p><p>Mỗi mã nhân viên chấm được cả ${S.cfg.items.length} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu mã nhân viên, họ tên và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
+  <p><b>Bấm Xác Nhận rồi thì không chấm lại và không sửa được.</b></p><p>Mỗi mã nhân viên chấm được cả ${S.cfg.items?.length || 5} tiết mục, mỗi tiết mục một lần.</p>${S.cfg.guide ? `<h3>Thể lệ</h3><p class="nd">${esc(S.cfg.guide)}</p>` : ''}<p class="nho">Ban tổ chức lưu mã nhân viên, họ tên và điểm bạn chấm để tránh chấm trùng. <a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>`);
 
 /* ---------- Ảnh ---------- */
 const laLink = u => /^(https?|blob|data):|\.(webp|png|jpe?g)$/i.test(u);
@@ -83,8 +90,15 @@ const thongTin = b => {
 
 /* ---------- Banner ---------- */
 let daGio = false;
+// Cảnh động nặng nhất nên tải sau cùng, khi ô nhập mã và ảnh tĩnh đã hiện. Mạng quá chậm hoặc máy bật tiết kiệm dữ liệu thì giữ ảnh tĩnh
+function chayCanh() {
+  if (daGio) return; daGio = true;
+  const m = navigator.connection || {}; if (m.saveData || /2g/.test(m.effectiveType || '') || m.downlink && m.downlink < .7) return;
+  const lam = () => setTimeout(() => themJS('gio.js').then(() => canhXuan($('#canh'))).catch(() => daGio = false), 250);
+  document.readyState === 'complete' ? lam() : addEventListener('load', lam, {once: true});
+}
 function banner(u) {
-  const im = $('#anhbanner'), hien = co => { im.hidden = !co; $('#thanh').hidden = !co; $('#canh').hidden = co; if (!co && !daGio) { daGio = true; canhXuan($('#canh')) } };
+  const im = $('#anhbanner'), hien = co => { im.hidden = !co; $('#thanh').hidden = !co; $('#canh').hidden = co; if (!co) chayCanh() };
   if (!u) return hien(false);
   const id = idDrive(u), ds = id ? [anhURL(u, 1600), `https://drive.google.com/thumbnail?id=${id}&sz=w1600`] : [u];
   im.referrerPolicy = 'no-referrer'; im.onload = () => hien(true); im.onerror = () => ds.length ? im.src = ds.shift() : hien(false); // ảnh hỏng thì quay về cảnh xuân
@@ -97,22 +111,24 @@ const ghiThu = () => THU ? '<p class="thu">Bản xem thử, dữ liệu không �
 const oDangNhap = (e, ma = '') => `<form class="to dnhap" id="fdn"><div class="dong"><label for="ma">Mã Nhân Viên Của Bạn</label>${nutHD}</div><input class="o" id="ma" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" required value="${esc(ma)}" ${THU ? 'placeholder="Xem thử: 1001 hoặc 1002"' : ''} ${e ? 'aria-invalid="true"' : ''}><div id="loidn">${e ? loi(e) : ''}</div><button class="btn">Đăng Nhập</button></form>`;
 async function dangNhap(ma) {
   const b = $('#fdn .btn'); if (b.disabled) return; b.disabled = true; b.textContent = 'Đang kiểm tra…'; $('#loidn').innerHTML = '';
-  const k = await api('login', {code: ma});
+  const k = await api('login', {code: ma}, {bao: n => { if (n > 1 && $('#fdn')) $('#loidn').innerHTML = '<p class="nho" role="status">Đang đông người đăng nhập, web tự thử lại. Bạn chờ vài giây nhé.</p>' }});
+  if (k.ok && !k.config && !S.cfg.items) { const b2 = await api('boot', {session: k.session}); if (b2.ok) k.config = b2.config; else { k.ok = false; k.error = b2.error } }
   if (!$('#fdn')) return;
   if (!k.ok) { b.disabled = false; b.textContent = 'Đăng Nhập'; $('#loidn').innerHTML = k.error === 'net' ? '<p class="loi" role="alert">Mạng yếu, chưa đăng nhập được. Bấm lại nhé.</p>' : loi(k.error); $('#ma').select(); return }
-  ghiPhien(k.session); S.user = k.user; S.chon = {}; S.loi = {}; nhanDiem(k); ve(); veDau();
+  if (k.config) { S.cfg = k.config; apDung() }
+  ghiPhien(k.session); S.user = k.user; S.chon = {}; S.loi = {}; S.gui = {}; S.diem = {}; nhanDiem(k); ve(); veDau();
 }
 
 /* ---------- Người chấm: chọn điểm và xác nhận ngay trong ô của từng tiết mục ---------- */
 const DAU = '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>';
-const nhanDiem = k => S.diem = k.scores || {};
+const nhanDiem = k => { S.diem = k.scores || {}; nhoMay() };
 const daCham = () => S.cfg.items.filter(p => S.diem[p.id]).length;
 const coXem = b => b.content || b.photos.length;
 function oDiem(b) {
   const d = S.diem[b.id], c = S.chon[b.id], g = S.gui[b.id];
   if (!d && !S.cfg.open) return '<p class="nhanl">Chưa chấm</p>';
   return `<div class="diem" role="group" aria-label="Điểm cho ${esc(b.name)}">${DIEM.map(n => `<button type="button" data-diem="${n}" aria-label="${n} điểm" aria-pressed="${n === (d || c)}" ${d || g ? 'disabled' : ''}>${n}</button>`).join('')}</div>` +
-    (d ? `<p class="daghi">${DAU}Đã ghi nhận ${d} điểm</p>` : c ? `<button type="button" class="btn xn" data-xn ${g ? 'disabled' : ''}>${g ? 'Đang ghi nhận…' : 'Xác Nhận'}</button><p class="nhanl">Bạn đã chọn <b>${c} điểm</b>.<br>Xác nhận rồi thì không sửa được.</p>${S.loi[b.id] ? loi(S.loi[b.id]) : ''}` : '');
+    (d ? `<p class="daghi">${DAU}Đã ghi nhận ${d} điểm</p>` : c ? `<button type="button" class="btn xn" data-xn ${g ? 'disabled' : ''}>${g ? 'Đang ghi nhận…' : 'Xác Nhận'}</button><p class="nhanl">Bạn đã chọn <b>${c} điểm</b>.<br>Xác nhận rồi thì không sửa được.</p>${S.loi[b.id] === 'cho' ? `<p class="nho cho" role="status">${LOI.cho}</p>` : S.loi[b.id] ? loi(S.loi[b.id]) : ''}` : '');
 }
 function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi, ảnh không nháy
   for (const l of $$('[data-li]')) { const b = S.cfg.items.find(p => p.id === l.dataset.li); if (!b || id && b.id !== id) continue; l.classList.toggle('roi', !!S.diem[b.id]); l.querySelector('.od').innerHTML = oDiem(b) }
@@ -133,22 +149,42 @@ function ve(e) {
   if (location.hash === '#quan-tri') return veQT();
   if (!S.user && S.cfg.open) { main.innerHTML = ghiThu() + oDangNhap(e); return }
   main.innerHTML = ghiThu() + (S.cfg.open ? '' : `<div class="luot"><img src="hoa-mai.webp" alt=""><div><b>Cổng chấm điểm đã đóng</b><span>Cảm ơn bạn đã tham gia!</span></div>${S.user ? '' : nutHD}</div>`) + (S.user ? `<div class="luot" id="oluot"></div>` : '') +
-    `<ul class="luoi" aria-label="Danh sách tiết mục">${S.cfg.items.map((p, i) => { const h = p.photos[0] ? img(p.photos[0], 1000) : '<img src="bia-mau.webp" alt="">';
+    `<ul class="luoi" aria-label="Danh sách tiết mục">${S.cfg.items.map((p, i) => { const h = p.photos[0] ? img(p.photos[0], innerWidth < 640 ? 800 : 1000) : '<img src="bia-mau.webp" alt="">';
       return `<li data-li="${esc(p.id)}"><div class="dau2"><i>${i + 1}</i><h2>${esc(p.name)}${p.unit ? `<small>${esc(p.unit)}</small>` : ''}</h2></div>${coXem(p) ? `<button type="button" class="t" data-xem="${esc(p.id)}" aria-label="Xem ảnh và giới thiệu ${esc(p.name)}">${h}</button>` : `<div class="t">${h}</div>`}<div class="od"></div></li>` }).join('')}</ul>`;
   capNhat();
 }
 let dangXem = null;
 function cuaTM(b) { dangXem = b; moCua(`<div style="padding-top:38px">${thongTin(b)}</div>`, 'bao') }
-async function xacNhanDiem(id) {
+// Điểm đã xác nhận nằm trong hàng chờ trên máy cho tới khi máy chủ báo đã ghi: nghẽn mạng, tắt trang rồi mở lại vẫn tự gửi tiếp
+let dsCho = [], dangGui = false;
+const ghiCho = () => { if (!THU) hangCho.ghi(dsCho.length ? JSON.stringify({ma: S.user?.code, moc: moc(), ds: dsCho}) : null) };
+function xacNhanDiem(id) {
   const d = S.chon[id]; if (!d || S.gui[id] || S.diem[id]) return;
-  S.gui[id] = true; delete S.loi[id]; capNhat(id);
-  const k = await api('score', {item: id, score: d}); delete S.gui[id];
-  if (k.error === 'login') { ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; ve('login'); return veDau() }
-  if (k.error === 'closed') { S.cfg.open = false; ve(); return moCua('<h3>Cổng chấm điểm đã đóng</h3><p>Điểm vừa chọn không được ghi nhận.</p>') }
-  if (k.scores) nhanDiem(k);
-  if (S.diem[id]) { delete S.chon[id]; if (!k.ok) nhac(`Tiết mục này đã chấm ${S.diem[id]} điểm trước đó`) } else S.loi[id] = k.error || 'server';
-  capNhat(id);
+  S.gui[id] = true; delete S.loi[id]; dsCho.push([id, d]); ghiCho(); capNhat(id); guiCho();
 }
+async function guiCho() {
+  if (dangGui) return; dangGui = true;
+  try {
+    while (dsCho.length) {
+      const [id, d] = dsCho[0], ai = S.session, k = await api('score', {item: id, score: d}, {bao: n => { if (n > 1) { S.loi[id] = 'cho'; capNhat(id) } }});
+      if (ai !== S.session || !dsCho.length) return;
+      if (['net', 'busy', 'server'].includes(k.error)) { S.loi[id] = 'cho'; capNhat(id); await new Promise(r => setTimeout(r, 6000 + Math.random() * 9000)); continue }
+      dsCho.shift(); delete S.gui[id]; delete S.loi[id]; ghiCho();
+      if (k.error === 'login') { dsCho = []; ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; S.gui = {}; ve('login'); return veDau() }
+      if (k.error === 'closed') { dsCho = []; S.gui = {}; ghiCho(); S.cfg.open = false; ve(); return moCua('<h3>Cổng chấm điểm đã đóng</h3><p>Điểm vừa chọn không được ghi nhận.</p>') }
+      if (k.scores) nhanDiem({scores: {...S.diem, ...k.scores}});
+      if (S.diem[id]) { delete S.chon[id]; if (!k.ok) nhac(`Tiết mục này đã chấm ${S.diem[id]} điểm trước đó`) } else S.loi[id] = k.error || 'server';
+      capNhat(id);
+    }
+  } finally { dangGui = false }
+}
+function noiCho() { // mở lại trang mà còn điểm chưa gửi xong
+  const h = docJ(hangCho); if (THU || !h?.ds?.length || !S.user) return;
+  if (h.ma !== S.user.code || h.moc !== moc()) return hangCho.ghi(null);
+  dsCho = h.ds.filter(([id]) => !S.diem[id] && S.cfg.items.some(p => p.id === id)); ghiCho();
+  for (const [id, d] of dsCho) { S.chon[id] = d; S.gui[id] = true } if (dsCho.length) { capNhat(); guiCho() }
+}
+addEventListener('online', () => guiCho());
 
 /* ---------- Quản trị ---------- */
 let QT = null, muc = 'kq', pin = maQT.doc() || '', hen, sua = null, cd = null, banSua = false;
@@ -389,7 +425,7 @@ document.addEventListener('click', async ev => {
   else if ('xem' in d) { const b = S.cfg.items.find(p => p.id === d.xem); if (b) cuaTM(b) }
   else if ('diem' in d) { const id = t.closest('[data-li]').dataset.li; S.chon[id] = Number(d.diem); delete S.loi[id]; capNhat(id); $(`[data-li="${id}"] [data-diem="${d.diem}"]`).focus({preventScroll: true}); $(`[data-li="${id}"] .od`).scrollIntoView({block: 'nearest', behavior: 'smooth'}) }
   else if ('xn' in d) xacNhanDiem(t.closest('[data-li]').dataset.li);
-  else if ('doima' in d) { ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; ve(); $('#ma').focus() }
+  else if ('doima' in d) { if (dsCho.length) return nhac('Đang gửi điểm, chờ xong rồi thoát nhé'); ghiPhien(null); S.user = null; S.diem = {}; S.chon = {}; ve(); $('#ma').focus() }
   else if ('taiph' in d) taiPH(t);
   else if ('ghinv' in d) ghiNV(t, d.ghinv);
   else if ('bofile' in d) { docFile = null; mucNV() }
@@ -433,16 +469,27 @@ function apDung() {
   $('#canh').classList.toggle('anhten', t === h.dataset.goc); luuTen.ghi(t); luuBanner.ghi(S.cfg.banner ? '1' : null);
   vuaDong(); banner(S.cfg.banner || '');
 }
-if (!luuBanner.doc()) { daGio = true; canhXuan($('#canh')) } // tải cảnh động ngay, không chờ máy chủ trả lời
+if (!luuBanner.doc()) chayCanh(); // không chờ máy chủ trả lời
 (async () => {
-  const k = await api('boot');
-  if (!k.ok) { main.innerHTML = `<section class="to giua">${loi('server')}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); return banner('') }
-  S.cfg = k.config; S.user = k.user || null; nhanDiem(k);
-  if (!k.user && S.session) ghiPhien(null);
-  apDung(); ve();
-  // Trang mở sẵn qua giờ xóa điểm thử (00:00 mỗi ngày, lần cuối 14:00 ngày 4/1/2027) thì tự tải lại để bỏ điểm thử cũ
-  const HET_THU = Date.parse('2027-01-04T14:00:00+07:00'), moc = () => { const t = Date.now() - 45e3; return t >= HET_THU ? HET_THU : Math.floor((t + 252e5) / 864e5) }, luc = moc();
-  const xet = () => { if (!document.hidden && !banSua && moc() !== luc) location.reload() };
+  // Hiện trang ngay bằng những gì máy đang nhớ, rồi mới hỏi máy chủ. Người mới chỉ cần ô nhập mã nên không phải chờ gì cả
+  const ch = !THU && docJ(luuCH), toi = !THU && S.session && docJ(luuToi), qt = location.hash === '#quan-tri';
+  const nhanBoot = k => { S.cfg = k.config; S.user = k.user || null; if (k.user) nhanDiem({scores: {...k.scores}}); else { S.diem = {}; if (S.session) ghiPhien(null); nhoMay() } };
+  const loiMay = () => { main.innerHTML = `<section class="to giua">${loi('server')}<button class="btn" id="lai">Thử lại</button></section>`; $('#lai').onclick = () => location.reload(); banner('') };
+  if (THU || qt || S.session && !(toi && toi.moc === moc() && ch?.items)) { // xem thử, quản trị, hoặc đã đăng nhập mà máy chưa nhớ đủ: chờ máy chủ
+    const k = await api('boot'); if (!k.ok) return loiMay();
+    nhanBoot(k); apDung(); ve(); noiCho();
+  } else if (S.session) { // mở lại trang: thấy điểm của mình ngay
+    S.cfg = ch; S.user = toi.user; S.diem = toi.diem || {}; apDung(); ve(); noiCho();
+    setTimeout(async () => { const k = await api('boot'); if (!k.ok || dsCho.length || Object.keys(S.chon).length) return; const cu = JSON.stringify([S.cfg, S.user, S.diem]); nhanBoot(k); if (JSON.stringify([S.cfg, S.user, S.diem]) !== cu) { apDung(); ve() } }, Math.random() * 2500);
+  } else {
+    S.cfg = {title: document.title, guide: '', banner: '', ...ch, open: true, items: ch?.items || null}; apDung(); ve();
+    setTimeout(async () => { // hỏi nhẹ một lần, lệch giờ giữa các máy: có đổi tiêu đề, banner hay đóng cổng thì cập nhật
+      if (S.user || location.hash === '#quan-tri') return; const k = await api('boot', {}, {lan: 2}); if (!k.ok || S.user || location.hash === '#quan-tri') return;
+      const ma = $('#ma')?.value; S.cfg = k.config; nhoMay(); apDung(); if (!S.cfg.open && !ma) ve();
+    }, 1500 + Math.random() * 6000);
+  }
+  // Trang mở sẵn qua giờ xóa điểm thử thì tự tải lại để bỏ điểm thử cũ
+  const luc = moc(45e3), xet = () => { if (!document.hidden && !banSua && moc(45e3) !== luc) location.reload() };
   addEventListener('visibilitychange', xet); setInterval(xet, 30000);
 })();
 }

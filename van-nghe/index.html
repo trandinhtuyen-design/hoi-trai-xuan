@@ -7,12 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a1440">
 <link rel="icon" href="logo-dmx.png">
-<link rel="preload" as="image" href="dem-rong.webp?v=331a9ada" media="(min-width:640.1px)" fetchpriority="high">
-<link rel="preload" as="image" href="dem-dt.webp?v=331a9ada" media="(max-width:640px)" fetchpriority="high">
-<link rel="preload" as="image" href="ten-kinh.webp?v=331a9ada">
-<link rel="preload" as="image" href='khung-kinh.webp?v=dbd85224'>
-<link rel="preload" as="image" href='giot-kinh.webp?v=dbd85224'>
-<link rel="preload" as="image" href='nen-kinh.webp?v=dbd85224'>
+<link rel="preload" as="image" href="dem-rong.webp?v=148cd237" media="(min-width:640.1px)" fetchpriority="high">
+<link rel="preload" as="image" href="dem-dt.webp?v=148cd237" media="(max-width:640px)" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=148cd237">
+<link rel="preload" as="image" href="ten-kinh.webp?v=148cd237" media="(min-width:640.1px)">
+<link rel="preload" as="image" href="ten-kinh-dt.webp?v=148cd237" media="(max-width:640px)">
 <link rel="preload" as="font" type="font/woff2" href="fonts/phudu-latin-800-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/phudu-vietnamese-800-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/be-vietnam-pro-latin-700-normal.woff2" crossorigin>
@@ -168,15 +167,15 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 </style>
 <style>
 /* Lúc tải: nền là bản thu nhỏ làm mờ của chính banner; ảnh, logo, tiêu đề hiện cùng lúc; cảnh động đè lên đúng khung hình đó */
-.canh::before{content:"";position:absolute;inset:-24px;background:url(data:image/webp;base64,UklGRnIBAABXRUJQVlA4IGYBAAAQCACdASowABcAPvliqU6qpSOiMBqtUVAfCWwAnTMM8B3Aba+7Sd5oX80RZPJNDKuA8PKMeKKvnyenbpjDe466cpcfnSoY96zYAP7drZnBmX83ukMUocTMmSQlTWT8fhSeVFxLVqpxmU/1aU0ZIa4gRHtv1qkSu2Z7v5gF+jnvmjN4scZMziiHcdyo+e4MG4Sa5aNzvEkfZSyaHwAKnL8Z0fuBoI6cEENuLiEnxfIsVRnKPXTx0ulEYskqLyg7TR+5dODY0GvulBybCfFl+hl5ukXD9OpzM2lq+fyRA5r06yM54MteGlQ33EhYhkyBkqRkbA1npqckyzykVtl+HB/N2ypx3eiKd1TOC3d8QQybkfWjev5xGnesVa/XzoMJ4pn1ofBfGH2ItyHYFf5Zi/I1caywX3VOvj6wNGaNqnp6RbmIp3qJ/A5sNbe+NpW5uB8bVVCYcUlLFMWU9NnsXYe8GnrVL3gA) 50%/100% 100%;filter:blur(12px)}
+.canh::before{content:"";position:absolute;inset:-24px;background:url(data:image/webp;base64,UklGRngBAABXRUJQVlA4IGwBAAAwCACdASowABcAPvliqU6qpSOiMBqtUVAfCWwAnTMABEfdPAbZi7Sd5oAdqEli5NRSVn2PJaJcc5sogNruYC+s6Gy8irCOut+hAAD+3a2ZwZmFKDW3rPd1cd2yi/brppfblyzvUI5I5yNptdwzJ0F95le/aYA6VXjn+WUGUIRIbZK9gV+YmLk+XPjnhQr+Gajf2yTn6xrmfidXruJwDOXsibSXMaQv39Dcl0TekE+L5B6joC2IuSkkBOZCXKvOiXwYxFbcxhp0YmefpPun9f9okrVs+4CBNARtLMjR7rgikqplTOeCojdoTQDZ4V1SMnumhNyZX2Kca4D0XlMmfjekKDYMW2vrgLiFJ2aK7D7E92IHn+Y+nsY99rNyI2eZ5xL4Um/IvRB0tjRSJACqgmuINJPHO8+HL7gzv8PJRZxIW0G4qLdoqdpr9BT5yfI6oQIF+1AywjvIEjKnexmZVp84J5mAhIeUO71TPAAA) 50%/100% 100%;filter:blur(12px)}
 .canh .nen,.canh .chu{opacity:0;transition:opacity .4s}.canh.canhdu .nen,.canh.canhdu .chu{opacity:1}
 .canh .gio{opacity:0;transition:opacity .5s}.canh.cdong .gio{opacity:1}
 .canh.anhten h1{position:relative;color:transparent;background:none;filter:none}
-.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=331a9ada) 50%/100% 100%}
-@media(max-width:640px){.canh::before{background-image:url(data:image/webp;base64,UklGRmYBAABXRUJQVlA4IFoBAABwCACdASokAB4APwF6rVKrKCOiqrgKAWAgCWwAnTMOREe9vAba3ntNMABHsJrWeMn13yK4t236tilrMG3HS5eyz38mNxMCczyCMduAAP7xpd5C+A9bjJE16HuC7Ge+DQ++jtD+m3Uos5LzEkYbh78B4tPfuMvcRfh0bhcKUxOmmXS8q7pXld1DsI9jjLMmFQDkFDE2wNNRwjn8oBkfEGLYyPa1PV/va3TWtxsCLZRprpQoSu6Rq7e/7xYGqvBneUPqMLz5vl/oVGtC0X6GM6kLzH5eRNVAZC5h4CFS0wZ9tcl0FlaObXfRoD9E4plFVVKxc0GfLAnBFCe9oScZNgtQ2Xy4EkdZd3k6PVck5UcSrIw0QyUBuZxYvPC7umdiYmBwRcUBPer0tG4jb9UxZl12uMm/+Lyg7caBzQj1fCXMdTjtb6ZTFxVn4UnVDASkNl7JdCZIsDDlAAAA)}}
+.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=148cd237) 50%/100% 100%}
+@media(max-width:640px){.canh.anhten h1::before{background-image:url(ten-kinh-dt.webp?v=148cd237)}.canh::before{background-image:url(data:image/webp;base64,UklGRnABAABXRUJQVlA4IGQBAAAwCQCdASokAB4APwF0rVErJyQiqqoBYCAJbACdMxMBb9K8Bts+ew9AH/g3yvegCJOKYsigWULhZzH+epxellim3Qh3bZAjtr/+AcLU1zrguT0AAP7xpd40uDoZov/EYwrXhneq9KV+eIGLAGvG53ts62SjFiWpe9RxIrbWn8fDBr/4jNNtl7wv7A38+2wmovCkb/A/ILCimVmV5s06MI4ZTw1xcSS3exWC8CVlM+9rMmVgzeX0Hqdg7mR6wjmMBlvWRvlmN4oLjAhU5Lb6X0/1rUwGcvbCwsMy7OTrEAjWGjF6tlXljDtZiXNRS5yEdL8pyuYMgBxEHKP4oZOSwcO4uPMDUjyoSOiKBdYO4pgEpmTvumH0ldzE3pbIcqhGyDFUrOx8EMpFSM3usBHe+tVT32OVlhv1Rd/32hSVBWcSwetjAkB5n3ZqxYdT7WDS6gyBfd66yByGie7/qIux412qdgAAAA==)}}
 @media(prefers-reduced-motion:reduce){.canh .nen,.canh .chu,.canh .gio{transition:none}}
 </style>
-<link rel="stylesheet" href="kinh.css?v=331a9ada">
+<link rel="stylesheet" href="kinh.css?v=148cd237">
 </head>
 <body>
 
@@ -185,29 +184,28 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner văn nghệ hội trại" hidden>
  <div class="canh anhten" id="canh">
-  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=331a9ada"><img class="nen" src="dem-rong.webp?v=331a9ada" alt=""></picture>
-  <div class="chu"><img class="logo" src="logo-kinh.webp?v=331a9ada" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
+  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=148cd237"><img class="nen" src="dem-rong.webp?v=148cd237" alt=""></picture>
+  <div class="chu"><img class="logo" src="logo-kinh.webp?v=148cd237" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
 <script>
 (() => { // tên đã đổi trong trang quản trị thì dùng chữ thường ngay từ đầu; ảnh nền, logo, tiêu đề cùng sẵn sàng mới hiện
   const c = document.getElementById('canh'), h = document.getElementById('ten'), t = new Image(); let ten; try { ten = localStorage.getItem('vn-ten') } catch {}
-  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = 'ten-kinh.webp?v=331a9ada';
+  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = matchMedia('(max-width:640px)').matches ? 'ten-kinh-dt.webp?v=148cd237' : 'ten-kinh.webp?v=148cd237';
   Promise.race([Promise.all([c.querySelector('.nen'), c.querySelector('.logo'), ...(t.src ? [t] : [])].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 5000))]).then(() => c.classList.add('canhdu'));
 })();
 </script>
 
 <main id="main" class="hep"><div class="to dnhap" id="cho" aria-busy="true"><div class="dong"><label>Mã Nhân Viên Của Bạn</label></div><input class="o" disabled aria-label="Đang mở"><button class="btn" disabled>Đang mở…</button></div></main>
-<script>try { if (location.hash === '#quan-tri' || localStorage.getItem('vn-phien')) document.getElementById('main').innerHTML = '<div class="to"><div class="tai"><img src="hoa-mai.webp" alt="">Đang mở…</div></div>' } catch {}</script>
+<script>try { if (location.hash === '#quan-tri' || localStorage.getItem('vn-phien') && !localStorage.getItem('vn-toi')) document.getElementById('main').innerHTML = '<div class="to"><div class="tai"><img src="hoa-mai.webp" alt="">Đang mở…</div></div>' } catch {}</script>
 <footer><button class="link" id="nutbtc">Quản trị</button></footer>
 <dialog id="hoi"></dialog><dialog id="xem"></dialog><div id="nhac" role="status" hidden></div>
 
 
-<script src="config.js?v=331a9ada"></script>
-<script src="qrcode.js?v=331a9ada"></script>
-<script src="mau.js?v=331a9ada"></script>
-<script src="gio.js?v=331a9ada"></script>
-<script src="app.js?v=331a9ada"></script>
-<script src="kinh.js?v=331a9ada"></script>
+<script src="config.js?v=148cd237"></script>
+<script src="mau.js?v=148cd237"></script>
+<script src="app.js?v=148cd237"></script>
+<script src="kinh.js?v=148cd237"></script>
+<script src="qrcode.js?v=148cd237"></script>
 </body>
 </html>

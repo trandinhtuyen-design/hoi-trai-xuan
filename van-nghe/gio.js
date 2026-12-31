@@ -300,7 +300,7 @@ window.canhXuan = canh => {
   const tai = n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = n + '.webp' + PB });
   const TEN = {troi: 'troi-dem', dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', m1: 'may-1', m3: 'may-3', trang: 'trang', dmx: 'dmx-kinh', lua: 'lua', man: 'man', wrong: 'gio-rong', wdt: 'gio-dt'};
   const napCanh = async () => { const k = mq.matches ? 'dt' : 'rong'; if (!anh[k]) anh[k] = nap(await tai(CANH[k].anh)) }; // chỉ tải bố cục đang cần
-  Promise.all([napCanh(), ...Object.entries(TEN).map(async ([k, n]) => { const i = await tai(n); anh[k] = nap(i, k === 'troi' ? gl.MIRRORED_REPEAT : undefined) })]).then(() => {
+  Promise.all([napCanh(), ...Object.entries(TEN).map(async ([k, n]) => { const i = await tai(n + (mq.matches && ['troi', 'dao', 'mai'].includes(k) ? '-dt' : '')); anh[k] = nap(i, k === 'troi' ? gl.MIRRORED_REPEAT : undefined) })]).then(() => {
     anh.sang = nap(quang([0, '#DCE6FFB0'], [.25, '#AFC4FF50'], [1, '#8FA8FF00']));
     anh.quang = nap(quang([0, '#FFFFFFFF'], [.18, '#FFFFFF9C'], [.45, '#FFFFFF33'], [.75, '#FFFFFF0C'], [1, '#FFFFFF00']));
     anh.tim = nap(quang([0, '#FFFFFFFF'], [.42, '#FFFDF2F2'], [.7, '#FFF4D080'], [1, '#FFE8B000']));
