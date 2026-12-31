@@ -35,7 +35,7 @@ const S = {session: THU ? null : phien.doc(), user: null, voted: {}, cfg: null, 
 const LOI = {
   net: 'Mạng yếu, chưa gửi được. Bấm lại nhé.', busy: 'Đang đông người gửi. Chờ vài giây rồi bấm lại.', server: 'Máy chủ chưa phản hồi. Chờ vài giây rồi bấm lại.',
   login: 'Hãy nhập lại mã nhân viên.', nv: 'Mã nhân viên chưa đúng hoặc không có trong danh sách. Bạn kiểm tra lại nhé.', nolist: 'Ban tổ chức chưa cập nhật danh sách nhân viên. Bạn quay lại sau nhé.', staff: 'Danh sách trống hoặc quá 20.000 người.', closed: 'Cổng vote đã đóng. Cảm ơn bạn đã tham gia!', quota: 'Số tờ chọn vượt quá số lượt vote còn lại.', paper: 'Không tìm thấy tờ báo. Hãy quét lại mã.',
-  pin: 'Mã quản trị chưa đúng.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên.', count: 'Số lượng phải từ 1 đến 200.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
+  pin: 'Mã quản trị chưa đúng.', pinngan: 'Mã mới cần từ 6 đến 60 ký tự.', nvthieu: 'Hãy nhập đủ mã nhân viên và họ tên.', nvmat: 'Người này không còn trong danh sách. Hãy tải lại trang.', nvtrung: 'Mã này đang là của người khác trong danh sách.', nvphieu: 'Mã mới đã có vote từ trước nên không gộp được. Hãy kiểm tra lại mã.', locked: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.', name: 'Chưa nhập tên.', count: 'Số lượng phải từ 1 đến 200.', image: 'Ảnh này không dùng được. Hãy chọn ảnh JPG hoặc PNG.'
 };
 const loi = e => `<p class="loi" role="alert">${LOI[e] || LOI.server}</p>`;
 const maBao = () => (new URLSearchParams(location.search).get('bao') || (/^#(quan-tri|)$/.test(location.hash) ? '' : location.hash.slice(1))).trim().toUpperCase();
@@ -252,7 +252,16 @@ async function mucNV() {
 const boDau = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 function veDSNV() {
   const t = boDau(nvTim).trim(), ds = t ? nvDS.filter(r => boDau(r[0] + ' ' + r[1]).includes(t)) : nvDS, N = 200;
-  $('#nv-ds').innerHTML = nvDS.length ? `<ul class="dsnv">${ds.slice(0, N).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1]) || '<i>Chưa có tên</i>'}</span><button type="button" class="link" data-xoanv="${esc(r[0])}">Xóa</button></li>`).join('')}</ul>${ds.length > N ? `<p class="nho">Đang hiện ${N} trên ${so(ds.length)} người. Gõ vào ô tìm để xem người khác.</p>` : ds.length ? '' : '<p class="nho">Không tìm thấy.</p>'}<button type="button" class="link" data-xoahet style="color:var(--son)">Xóa cả danh sách</button>` : '';
+  $('#nv-ds').innerHTML = nvDS.length ? `<ul class="dsnv">${ds.slice(0, N).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1]) || '<i>Chưa có tên</i>'}</span><button type="button" class="link" data-suanv="${esc(r[0])}">Sửa</button><button type="button" class="link" data-xoanv="${esc(r[0])}">Xóa</button></li>`).join('')}</ul>${ds.length > N ? `<p class="nho">Đang hiện ${N} trên ${so(ds.length)} người. Gõ vào ô tìm để xem người khác.</p>` : ds.length ? '' : '<p class="nho">Không tìm thấy.</p>'}<button type="button" class="link" data-xoahet style="color:var(--son)">Xóa cả danh sách</button>` : '';
+}
+function suaNV(r) {
+  moCua(`<form id="fsuanv" class="sua"><h3>Sửa nhân viên</h3><label>Mã nhân viên<input class="o" id="s-ma" maxlength="40" autocomplete="off" value="${esc(r[0])}" required></label><label>Họ và tên<input class="o" id="s-ten" maxlength="120" autocomplete="off" value="${esc(r[1])}" required></label><p class="nho">Vote đã gửi được giữ nguyên và chuyển theo mã mới.</p><div id="s-loi"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn">Lưu</button><button type="button" class="btn phu" data-dong>Hủy</button></div></form>`);
+  $('#fsuanv').onsubmit = async e => {
+    e.preventDefault(); const b = $('#fsuanv .btn'); b.disabled = true; b.textContent = 'Đang lưu…'; $('#s-loi').innerHTML = '';
+    const k = await api('editStaff', {pin, code: r[0], ma: $('#s-ma').value, name: $('#s-ten').value});
+    if (!k.ok) { if (!$('#s-loi')) return nhac('Chưa sửa được, hãy thử lại'); b.disabled = false; b.textContent = 'Lưu'; $('#s-loi').innerHTML = loi(k.error); return }
+    QT = k; nvDS = null; if ($('#fsuanv')) hoi.close(); nhac(k.note); veQT();
+  };
 }
 async function guiNV(rows, mode, xong) {
   const b = $('#luu'); b.disabled = true; $('#loi').innerHTML = '';
@@ -369,7 +378,16 @@ function mucCD() {
    <div class="o-nhan">Banner ngang (khoảng 1600 × 600)<div class="kho" id="khob"></div></div>
    <label>Thể lệ, hiện khi bấm dấu ?<textarea class="o" id="c-guide" rows="5" maxlength="3000">${esc(cd.guide)}</textarea></label>
    <div class="o-nhan">Lượt vote mỗi người<div class="tyle"><input class="o" type="number" id="c-percent" min="0.1" max="100" step="any" value="${cd.percent}" aria-label="Tỷ lệ phần trăm" required><span>% của ${QT.config.papers.length} tờ báo = <b id="tinhluot"></b></span></div></div>
-   <div id="loi"></div><div class="daylen"><button class="btn" id="luu">Lưu cài đặt</button></div></form>`);
+   <div id="loi"></div><div class="daylen"><button class="btn" id="luu">Lưu cài đặt</button></div></form>
+   <form class="sua" id="fpinmoi" style="margin-top:34px"><h3>Đổi mã quản trị</h3><label>Mã hiện tại<input class="o" type="password" id="p-cu" autocomplete="off" required></label><label>Mã mới, ít nhất 6 ký tự<input class="o" type="password" id="p-moi" minlength="6" maxlength="60" autocomplete="new-password" required></label><label>Nhập lại mã mới<input class="o" type="password" id="p-lai" maxlength="60" autocomplete="new-password" required></label>
+   <p class="nho">Người đang dùng mã cũ sẽ phải nhập mã mới. Quên mã thì xem trong Google Sheet, tab Cấu hình, dòng Mã quản trị.</p><div id="p-loi"></div><div><button class="btn">Đổi mã</button></div></form>`);
+  $('#fpinmoi').onsubmit = async e => {
+    e.preventDefault(); const moi = $('#p-moi').value.trim(), b = $('#fpinmoi .btn'), bao = t => $('#p-loi').innerHTML = `<p class="loi" role="alert">${t}</p>`; $('#p-loi').innerHTML = '';
+    if (moi.length < 6) return bao('Mã mới cần từ 6 đến 60 ký tự.'); if (moi !== $('#p-lai').value.trim()) return bao('Hai lần nhập mã mới chưa giống nhau.');
+    b.disabled = true; const k = await api('setPin', {pin: $('#p-cu').value.trim(), moi});
+    if (k.ok) { pin = moi; if (!THU) maQT.ghi(pin); QT = k; nhac(k.note || 'Đã đổi mã quản trị') }
+    if (!$('#fpinmoi')) return; b.disabled = false; if (!k.ok) return bao(k.error === 'pin' ? 'Mã hiện tại chưa đúng.' : LOI[k.error] || 'Chưa đổi được, hãy thử lại.'); $('#fpinmoi').reset();
+  };
   const veB = dang => {
     $('#khob').innerHTML = cd.banner ? `<div>${img(cd.banner, 600)}<span class="nut"><span></span><button type="button" id="bob">Dùng cảnh xuân</button></span></div>` : `<label class="them">${dang ? 'Đang tải…' : '+ Chọn banner'}<input type="file" id="c-anh" accept="image/*"></label>`;
     if ($('#bob')) $('#bob').onclick = () => { cd.banner = ''; banSua = true; veB() };
@@ -439,8 +457,9 @@ document.addEventListener('click', async ev => {
   else if ('thoi' in d) { S.bo.clear(); S.chon.clear(); ghiChon(); capNhat() }
   else if ('gui' in d) guiVote();
   else if ('ra' in d) { ghiChon(); ghiPhien(null); S.user = null; S.voted = {}; S.chon.clear(); S.bo.clear(); ve(); $('#manv')?.focus() }
-  else if ('nvtin' in d) moCua('<h3>Danh sách nhân viên</h3><p>Chỉ mã có trong danh sách mới đăng nhập vote được. Gõ chữ hoa hay thường đều nhận.</p><p>Muốn sửa họ tên: nhập lại đúng mã đó với tên mới rồi bấm Thêm.</p><p>Xóa một người thì mã đó không vote được nữa. Vote đã gửi vẫn được tính.</p>');
+  else if ('nvtin' in d) moCua('<h3>Danh sách nhân viên</h3><p>Chỉ mã có trong danh sách mới đăng nhập vote được. Gõ chữ hoa hay thường đều nhận.</p><p>Muốn sửa mã hoặc họ tên: tìm người đó rồi bấm Sửa. Vote đã gửi chuyển theo mã mới.</p><p>Xóa một người thì mã đó không vote được nữa. Vote đã gửi vẫn được tính.</p>');
   else if ('nvmau' in d) { try { const X = await taiExcel(), w = X.utils.book_new(), s = X.utils.aoa_to_sheet([['Mã NV', 'Họ tên'], ['00123', 'Nguyễn Văn A'], ['00124', 'Trần Thị B']]); s['!cols'] = [{wch: 14}, {wch: 30}]; X.utils.book_append_sheet(w, s, 'Nhân viên'); X.writeFile(w, 'Mau-danh-sach-nhan-vien.xlsx') } catch { nhac('Mạng yếu, bấm lại nhé') } }
+  else if ('suanv' in d) suaNV(nvDS.find(x => x[0] === d.suanv));
   else if ('xoanv' in d) { const r = nvDS.find(x => x[0] === d.xoanv); if (await xacNhan(`Xóa ${esc(r[1] || r[0])}?`, `Mã ${esc(r[0])} sẽ không đăng nhập vote được nữa. Vote đã gửi vẫn được tính.`, 'Xóa', 'Giữ lại')) xoaNV([r[0]]) }
   else if ('xoahet' in d) { if (await xacNhan(`Xóa cả ${so(nvDS.length)} người?`, 'Không ai đăng nhập vote được cho đến khi có danh sách mới. Vote đã gửi vẫn được tính.', 'Xóa hết', 'Giữ lại')) xoaNV(nvDS.map(r => r[0])) }
   else if ('muc' in d) { if (d.muc !== muc || sua) { if (!await roiDi()) return; boSua(); muc = d.muc; veQT() } }

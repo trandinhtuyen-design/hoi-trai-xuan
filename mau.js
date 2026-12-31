@@ -19,6 +19,8 @@ window.MAU = (() => {
     if (a === 'login') { const u = nguoi(d.ma); d.session = u?.ma; return u ? {ok: true, session: u.ma, user: u, ...kem()} : {ok: false, error: nv.length ? 'nv' : 'nolist'} }
     if (a === 'staff') return {ok: true, list: structuredClone(nv)};
     if (a === 'saveStaff') { if (d.mode === 'thay') nv = []; let n = 0; for (const [m, t] of d.rows) { const c = chuan(m), r = nv.find(x => x[0] === c); if (!c) continue; if (r) r[1] = t || r[1]; else { nv.push([c, t]); n++ } } return {...qt(), note: n ? `Đã thêm ${n} người` : 'Đã cập nhật'} }
+    if (a === 'editStaff') { const c = chuan(d.ma), r = nv.find(x => x[0] === d.code); if (nv.some(x => x !== r && x[0] === c)) return {ok: false, error: 'nvtrung'}; r[0] = c; r[1] = d.name.trim(); return {...qt(), note: 'Đã sửa ' + r[1]} }
+    if (a === 'setPin') return {...qt(), note: 'Đã đổi mã quản trị'};
     if (a === 'deleteStaff') { nv = nv.filter(r => !d.codes.includes(r[0])); return {...qt(), note: `Đã xóa ${d.codes.length} người`} }
     if (a === 'vote') {
       if (!D.settings.open) return {ok: false, error: 'closed'};
