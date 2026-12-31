@@ -120,8 +120,8 @@ function donKetQuaThu() {
   const ngay = that ? CHINH_THUC : Utilities.formatDate(nay, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('DA_DON') === ngay) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return;
+  const lock = LockService.getScriptLock(), han = Date.now() + 20000;
+  while (!lock.tryLock(500)) if (props.getProperty('DA_DON') === ngay || Date.now() > han) return; // người khác vừa dọn xong
   try {
     if (props.getProperty('DA_DON') === ngay) return;
     const moc = new Date(that ? CHINH_THUC : ngay + 'T00:00:00+07:00').getTime(), sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
@@ -171,7 +171,7 @@ function login_(q) {
   const nv = timNV_(q.ma, ds);
   if (!nv) return { ok: false, error: 'nv' };
   const u = { k: 'nv', s: 'NV:' + goc_(nv[0]), e: nv[0], n: nv[1] || nv[0], x: Date.now() + GIO_PHIEN * 3600e3 };
-  return Object.assign({ ok: true, session: taoPhien_(u), user: { ma: u.e, name: u.n } }, daVote_(u.s));
+  return Object.assign({ ok: true, session: taoPhien_(u), user: { ma: u.e, name: u.n }, config: congKhai_(cauHinh_()) }, daVote_(u.s));
 }
 
 function vote_(q) {
@@ -184,42 +184,94 @@ function vote_(q) {
   const bao = chon.map(id => cfg.papers.filter(p => p.id === id)[0]);
   if (!(bao.length + bo.length) || bao.some(p => !p)) return { ok: false, error: 'paper' };
 
-  let doi = false;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  try {
-    // Đọc lại trạng thái cổng ngay trước khi ghi: quản trị vừa đóng thì phiếu đang chờ cũng không lọt
-    if (!cauHinh_().open) return { ok: false, error: 'closed' };
-    // Kiểm tra trong lúc khóa để gửi từ hai máy cùng lúc cũng không vượt số lượt.
-    // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần.
-    const sh = tab_(TAB.phieu), cua = {}, trung = [], luc = new Date();
-    bang_(TAB.phieu, 7).forEach((r, i) => {
-      const k = String(r[0]).split('|');
-      if (k[1] !== u.s) return;
-      if (r[6] !== DA_DOI) { if (cua[k[0]]) trung.push(i + 2); else cua[k[0]] = i + 2; }
-    });
-    const moi = bao.filter(p => !cua[p.id]), rut = bo.filter(id => cua[id]);
-    if (moi.length && Object.keys(cua).length - rut.length + moi.length > cfg.quota) return Object.assign({ ok: false, error: 'quota' }, daVote_(u.s));
-    // Hủy vote: xóa hẳn dòng khỏi Sheet, xóa từ dưới lên để số dòng phía trên không bị lệch
-    rut.map(id => cua[id]).concat(trung).sort((a, b) => b - a).forEach(i => sh.deleteRow(i));
-    if (moi.length) {
-      const cuoi = sh.getLastRow(), thieu = cuoi + moi.length - sh.getMaxRows();
-      if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 500); // Sheet hết dòng trống thì nối thêm
-      sh.getRange(cuoi + 1, 2, moi.length, 1).setNumberFormat(GIO_DAY_DU);
-      sh.getRange(cuoi + 1, 1, moi.length, COT_PHIEU.length).setValues(moi.map(p => [p.id + '|' + u.s, luc, p.id, chu_(p.name), chu_(u.e), chu_(u.n)]));
-    }
-    doi = rut.length > 0;
-    SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+  return guiVote_({ id: Utilities.getUuid(), t: Date.now(), s: u.s, e: u.e, n: u.n, chon: chon, bo: bo });
+}
 
-  const cache = CacheService.getScriptCache();
-  if (doi || !cache.get('kq')) { // có vote bị hủy thì cập nhật tab Kết quả ngay
-    cache.put('kq', '1', 60);
+/**
+ * Gộp ghi: hàng trăm người gửi cùng lúc thì ai lấy được khóa sẽ ghi luôn một lần cho tất cả phiếu đang chờ,
+ * những người còn lại chỉ việc nhận kết quả. Phiếu chờ nằm trong Script Properties (khóa "Q|…"), kết quả trong bộ nhớ tạm.
+ */
+function guiVote_(phieu) {
+  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), lock = LockService.getScriptLock();
+  const ten = 'Q|' + phieu.id, cuaToi = () => JSON.parse(cache.get('R|' + phieu.id) || 'null'), han = Date.now() + 40000;
+  try { props.setProperty(ten, JSON.stringify(phieu)); } catch (err) { console.error(err); } // không xếp hàng được thì tự ghi khi tới lượt
+  let kq = null, doi = false;
+  while (!kq && Date.now() < han) {
+    if (!lock.tryLock(500)) { kq = cuaToi(); continue; }
+    try {
+      kq = cuaToi();
+      if (kq) break;
+      const tat = props.getProperties(), cho = [], xong = [];
+      Object.keys(tat).forEach(k => {
+        if (k.slice(0, 2) !== 'Q|' || k === ten) return;
+        xong.push(k);
+        try { const p = JSON.parse(tat[k]); if (Date.now() - p.t < 60000) cho.push(p); } catch (err) { console.error(err); } // phiếu quá 60 giây: máy người gửi đã tự gửi lại
+      });
+      cho.push(phieu);
+      cho.sort((a, b) => a.t - b.t);
+      const ra = ghiVote_(cho), goi = {};
+      cho.forEach(p => { goi['R|' + p.id] = JSON.stringify(ra[p.id]); if (ra[p.id].doi) doi = true; });
+      kq = ra[phieu.id];
+      if (cho.length > 1) cache.putAll(goi, 120);
+      xong.forEach(k => props.deleteProperty(k));
+    } finally { lock.releaseLock(); }
+  }
+  try { props.deleteProperty(ten); } catch (err) { console.error(err); }
+  if (!kq) return { ok: false, error: 'busy' };
+  if (kq.ok && !cache.get(doi ? 'kqd' : 'kq')) { // có vote bị hủy thì cập nhật tab Kết quả sớm hơn
+    cache.put('kq', '1', 60); cache.put('kqd', '1', 5);
     try { capNhatKetQua(); } catch (err) { console.error(err); } // vote đã lưu, lỗi bảng tổng hợp không ảnh hưởng
   }
-  return Object.assign({ ok: true }, daVote_(u.s));
+  delete kq.doi;
+  return kq;
+}
+
+/** Ghi một loạt phiếu, chỉ gọi khi đang giữ khóa. Trả về {mã phiếu: kết quả}. Gửi lại phiếu cũ không bị tính hai lần. */
+function ghiVote_(cho) {
+  const cfg = cauHinh_(), ra = {}, luc = new Date();
+  // Đọc lại trạng thái cổng ngay trước khi ghi: quản trị vừa đóng thì phiếu đang chờ cũng không lọt
+  if (!cfg.open) { cho.forEach(p => ra[p.id] = { ok: false, error: 'closed' }); return ra; }
+  const sh = tab_(TAB.phieu), cua = {}, trung = {}, xoa = [];
+  let them = [];
+  cho.forEach(p => { cua[p.s] = {}; trung[p.s] = []; });
+  bang_(TAB.phieu, 7).forEach((r, i) => {
+    const k = String(r[0]).split('|'), c = cua[k[1]];
+    if (!c || r[6] === DA_DOI) return;
+    if (c[k[0]]) trung[k[1]].push(i + 2); else c[k[0]] = { dong: i + 2, t: r[1] ? new Date(r[1]).getTime() : 1 };
+  });
+  cho.forEach(p => {
+    const c = cua[p.s], bao = p.chon.map(id => cfg.papers.filter(b => b.id === id)[0]).filter(Boolean);
+    const daVote = () => { const o = {}; Object.keys(c).forEach(id => o[id] = c[id].t); return o; };
+    // Tờ đã vote (hoặc đã bỏ) rồi thì bỏ qua, nên gửi lại vì mạng yếu không bị tính hai lần
+    const moi = bao.filter(b => !c[b.id]), rut = p.bo.filter(id => c[id]);
+    if (moi.length && Object.keys(c).length - rut.length + moi.length > cfg.quota) { ra[p.id] = { ok: false, error: 'quota', voted: daVote() }; return; }
+    rut.forEach(id => {
+      if (c[id].dong) xoa.push(c[id].dong); else them = them.filter(r => r[0] !== id + '|' + p.s);
+      delete c[id];
+    });
+    xoa.push.apply(xoa, trung[p.s].splice(0));
+    moi.forEach(b => { them.push([b.id + '|' + p.s, luc, b.id, chu_(b.name), chu_(p.e), chu_(p.n)]); c[b.id] = { t: luc.getTime() }; });
+    ra[p.id] = { ok: true, voted: daVote(), doi: rut.length > 0 };
+  });
+  if (them.length) { // ghi vote mới trước, xóa dòng cũ sau: lỡ đứt giữa chừng cũng không mất vote
+    const cuoi = sh.getLastRow(), thieu = cuoi + them.length - sh.getMaxRows();
+    if (thieu > 0) sh.insertRowsAfter(sh.getMaxRows(), thieu + 500); // Sheet hết dòng trống thì nối thêm
+    sh.getRange(cuoi + 1, 2, them.length, 1).setNumberFormat(GIO_DAY_DU);
+    sh.getRange(cuoi + 1, 1, them.length, COT_PHIEU.length).setValues(them);
+  }
+  xoaDong_(sh, xoa);
+  SpreadsheetApp.flush();
+  return ra;
+}
+
+/** Xóa hẳn các dòng, từ dưới lên để số dòng phía trên không bị lệch, các dòng liền nhau xóa một lần. */
+function xoaDong_(sh, ds) {
+  ds = ds.sort((a, b) => b - a);
+  for (let i = 0; i < ds.length;) {
+    let n = 1; while (i + n < ds.length && ds[i + n] === ds[i] - n) n++;
+    if (sh.getMaxRows() - n < 2) sh.insertRowsAfter(sh.getMaxRows(), 100); // Sheet không cho xóa hết dòng dưới tiêu đề
+    sh.deleteRows(ds[i] - n + 1, n); i += n;
+  }
 }
 
 function results_(q) {
