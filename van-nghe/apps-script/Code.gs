@@ -9,8 +9,8 @@ const COT_PHIEU = ['Khóa', 'Ngày giờ chấm', 'Mã', 'Tiết mục', 'Mã nh
 const COT_NV = ['Mã NV', 'Họ tên'];
 const COT_TM = ['Mã', 'Tên tiết mục', 'Đội biểu diễn', 'Hiển thị', 'Giới thiệu', 'Ảnh'];
 const DIEM = [5, 6, 7, 8, 9, 10];
-// Thời gian chấm thử: đến hết 23:59 ngày 3/1/2027, điểm tự xóa lúc 00:00 mỗi ngày. Từ 00:00 ngày 4/1/2027 trở đi điểm được giữ, không tự xóa nữa.
-const HET_THU = '2027-01-04T00:00:00+07:00';
+// Chấm chính thức từ 14:00 ngày 4/1/2027. Trước mốc này là chấm thử: điểm tự xóa lúc 00:00 mỗi ngày và lần cuối đúng 14:00 ngày 4/1. Từ mốc này điểm được giữ, không tự xóa nữa.
+const HET_THU = '2027-01-04T14:00:00+07:00';
 const GIO_PHIEN = 72; // số giờ giữ đăng nhập
 
 /* ---------- Cài đặt & menu ---------- */
@@ -181,8 +181,9 @@ function suaNV_(q) {
     SpreadsheetApp.flush();
     CacheService.getScriptCache().put('nvban', Utilities.getUuid(), 21600);
 
-    const sh = tab_(TAB.phieu), duoi = '|NV:' + cu, co = {}, thua = []; let n = 0;
+    const sh = tab_(TAB.phieu), duoi = '|NV:' + cu, co = {}, thua = [], moc = mocThu_(); let n = 0;
     bang_(TAB.phieu, COT_PHIEU.length).forEach((r, d) => {
+      if (!(new Date(r[1]).getTime() >= moc)) return; // phiếu thử của ngày cũ, chờ xóa
       let khoa = String(r[0]);
       if (khoa.slice(khoa.indexOf('|')) === duoi) {
         khoa = khoa.slice(0, khoa.indexOf('|')) + '|NV:' + moi; n++;
@@ -225,6 +226,7 @@ function cham_(q) {
   if (!p || DIEM.indexOf(d) < 0) return { ok: false, error: 'item' };
   const cu = daCham_(u.s);
   if (cu.scores[p.id]) return Object.assign(cu.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, cu); // gửi lại vì mạng yếu thì báo đã ghi
+  try { donDiemThu_(); } catch (e) { console.error(e); }
   tab_(TAB.phieu).appendRow([p.id + '|' + u.s, new Date(), p.id, chu_(p.name), chu_(u.c), chu_(u.n), d]);
   SpreadsheetApp.flush();
   try { xoaTrung_(p.id + '|' + u.s); } catch (err) { console.error(err); } // chưa xóa được thì phieu_ vẫn chỉ tính dòng đầu
@@ -240,11 +242,16 @@ function cham_(q) {
 
 /** Mỗi mã nhân viên chỉ còn đúng một dòng cho mỗi tiết mục: giữ dòng ghi trước, xóa các dòng sau. */
 function xoaTrung_(khoa) {
-  const tim = () => bang_(TAB.phieu, 1).map((r, i) => String(r[0]) === khoa ? i + 2 : 0).filter(Boolean);
-  if (tim().length < 2) return;
+  // các dòng cần bỏ: giữ dòng đầu tiên còn hiệu lực, không giữ nhầm dòng thử của ngày cũ
+  const tim = () => {
+    const moc = mocThu_(), ds = bang_(TAB.phieu, 2).map((r, i) => ({ d: i + 2, k: String(r[0]), t: new Date(r[1]).getTime() })).filter(x => x.k === khoa);
+    const giu = ds.filter(x => x.t >= moc)[0] || ds[0];
+    return ds.filter(x => x !== giu).map(x => x.d);
+  };
+  if (!tim().length) return;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
-  try { tim().slice(1).reverse().forEach(d => tab_(TAB.phieu).deleteRow(d)); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  try { tim().reverse().forEach(d => tab_(TAB.phieu).deleteRow(d)); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
 }
 
 /** Đọc thẳng ô đóng/mở trong Sheet, không qua bộ nhớ tạm, để đóng cổng là có hiệu lực ngay. */
@@ -399,10 +406,11 @@ function congKhai_(c) {
 
 /* ---------- Phiếu chấm & kết quả ---------- */
 
-/** Phiếu chấm trước mốc này là phiếu thử của ngày cũ: đầu ngày hôm nay, nhưng không bao giờ muộn hơn lúc hết hạn thử. */
+/** Phiếu chấm trước mốc này là phiếu thử cần xóa: còn chấm thử thì là đầu ngày hôm nay, đã chính thức thì luôn là giờ bắt đầu chính thức. */
 function mocThu_() {
-  const homNay = new Date(Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd') + 'T00:00:00+07:00').getTime();
-  return Math.min(homNay, new Date(HET_THU).getTime());
+  const het = new Date(HET_THU).getTime();
+  if (Date.now() >= het) return het;
+  return new Date(Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd') + 'T00:00:00+07:00').getTime();
 }
 
 /**
@@ -415,6 +423,7 @@ function donDiemThu_() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return;
   try {
+    if (cache.get(khoa)) return; // người khác vừa dọn xong trong lúc chờ
     const sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
     let n = 0; // phiếu ghi nối theo thời gian nên phiếu cũ luôn nằm liền nhau ở trên cùng
     while (n < ds.length && (ds[n][1] === '' || new Date(ds[n][1]).getTime() < moc)) n++;
