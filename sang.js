@@ -92,8 +92,9 @@ html.sg:not(.docsg) [data-sgc]{color:transparent!important;text-shadow:none!impo
   function chin(a, v, x, y, w, h, t) { // viền ảnh chia 9 phần, góc giữ nguyên, cạnh kéo giãn
     const W = a.width, H = a.height, [ct, cn = ct] = v.cat, dt = v.day[0], dn = v.day[1] || dt; let sy = H * ct, sx = W * cn, by = so(dt, h), bx = so(dn, w); const k = Math.min(1, w / (2 * bx), h / (2 * by)); bx *= k; by *= k;
     const X = [0, sx, W - sx, W], Y = [0, sy, H - sy, H], tr = q => Math.round(q * t) / t, U = [x, x + bx, x + w - bx, x + w].map(tr), V = [y, y + by, y + h - by, y + h].map(tr);
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((i !== 1 || j !== 1) && U[i + 1] - U[i] > .05 && V[j + 1] - V[j] > .05 && X[i + 1] - X[i] > .5 && Y[j + 1] - Y[j] > .5) g.drawImage(a, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], U[i], V[j], U[i + 1] - U[i], V[j + 1] - V[j]);
-    if (X[2] - X[1] <= .5) return;
+    const giua = (a0, a1, dai, ti) => { const c = Math.min(a1 - a0, Math.max(1, dai / ti)); return [a0 + (a1 - a0 - c) / 2, c] }; // cạnh ngắn thì chỉ lấy đúng đoạn giữa, không ép cả cạnh lại thành vệt mờ
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const uw = U[i + 1] - U[i], vh = V[j + 1] - V[j]; if (i === 1 && j === 1 || uw < .05 || vh < .05 || X[i + 1] - X[i] < .5 || Y[j + 1] - Y[j] < .5) continue;
+      const [ax, aw] = i === 1 ? giua(X[1], X[2], uw, by / sy) : [X[i], X[i + 1] - X[i]], [ay, ah] = j === 1 ? giua(Y[1], Y[2], vh, bx / sx) : [Y[j], Y[j + 1] - Y[j]]; g.drawImage(a, ax, ay, aw, ah, U[i], V[j], uw, vh) }
   }
   function to(k, x, y, w, h, t) {
     if (w < .5 || h < .5) return; const r = k.rp ? k.r / 100 * Math.min(w, h) : k.r, rd = k.rp ? r : k.rd, p = duong(x, y, w, h, r, rd);
@@ -140,7 +141,7 @@ html.sg:not(.docsg) [data-sgc]{color:transparent!important;text-shadow:none!impo
     const co = getComputedStyle(K).position === 'fixed'; return {w, h, ds, tren, lx: Math.max(0, Math.min(LE, Math.floor(R.left), Math.floor(document.documentElement.clientWidth - R.right))), ly: co ? 12 : LE};
   }
   function veKhung(K, d) {
-    const hopThoai = K.tagName === 'DIALOG', lx = hopThoai ? 0 : d.lx, ly = hopThoai ? 0 : d.ly, cao = d.h + ly * 2, rong = d.w + lx * 2, TAM = 1200, n = Math.ceil(cao / TAM), T = Math.min(devicePixelRatio || 1, n > 6 ? 1 : n > 1 ? 1.5 : 2); // khung quá cao thì chia thành nhiều tấm, để không vượt cỡ canvas
+    const hopThoai = K.tagName === 'DIALOG', lx = hopThoai ? 0 : d.lx, ly = hopThoai ? 0 : d.ly, cao = d.h + ly * 2, rong = d.w + lx * 2, TAM = 1200, n = Math.ceil(cao / TAM), T = Math.min(devicePixelRatio || 1, n > 6 ? 1 : n > 1 ? 2 : K.matches('li,.btn') ? 2.5 : 3); // khung quá cao thì chia thành nhiều tấm, để không vượt cỡ canvas
     let cv = khung.get(K)?.cv; if (!cv) return; const neo = hopThoai ? cv.parentElement : cv; if (K.firstChild !== neo) K.prepend(neo);
     const khoa = JSON.stringify([d.w, d.h, lx, ly, T, d.ds], (k, v) => typeof v === 'number' ? Math.round(v * 5) / 5 : v), cu = khung.get(K); if (cu.khoa === khoa && neo.isConnected) return veTren(d, T); cu.khoa = khoa;
     const viet = (v, y0, y1, t) => { // vẽ đoạn từ y0 tới y1 của khung
