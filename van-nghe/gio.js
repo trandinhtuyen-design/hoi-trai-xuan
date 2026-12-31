@@ -196,7 +196,27 @@ window.canhXuan = canh => {
     } catch (e) { chuK = logK = null; canh.classList.remove('chukinh', 'logokinh') } dangChu = false; hien();
   }
   // Cảnh động chỉ hiện khi đã đủ mọi thứ, và bắt đầu đúng khung hình của ảnh tĩnh đang nằm dưới, nên lúc chuyển không thấy nhảy hình
-  function hien() { if (daHien) return; daHien = true; t0 = performance.now(); if (W && anh[mq.matches ? 'dt' : 'rong']) khung(t0); canh.classList.add('cdong') }
+  // Chữ DMX: trình duyệt ở chế độ tối (Samsung Internet) tự làm tối mọi ảnh nhưng không đụng tới lớp WebGL, nên chữ được vẽ lại bằng một lớp WebGL riêng, đúng từng điểm của màn hình để giữ nét
+  function dungDMX() {
+    const im = canh.querySelector('img.chudmx'); if (!im || !im.naturalWidth) return;
+    const c = document.createElement('canvas'), g = c.getContext('webgl', {premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true}); if (!g) return;
+    c.className = 'chudmx'; c.setAttribute('aria-hidden', 'true');
+    const P = g.createProgram(); for (const [k, m] of [[g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x+1.,1.-a.y)*.5;gl_Position=vec4(a,0.,1.);}'], [g.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D T;void main(){gl_FragColor=texture2D(T,u);}']]) { const h = g.createShader(k); g.shaderSource(h, m); g.compileShader(h); g.attachShader(P, h) }
+    g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) return; g.useProgram(P);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); const vt = g.getAttribLocation(P, 'a'); g.enableVertexAttribArray(vt); g.vertexAttribPointer(vt, 2, g.FLOAT, false, 0, 0);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const ve1 = () => {
+      const r = im.getBoundingClientRect(), w = Math.min(1280, Math.round(r.width * (devicePixelRatio || 1))), h = Math.round(w * im.naturalHeight / im.naturalWidth); if (!w || !h || c.width === w && c.height === h && c.isConnected) return;
+      let o = im, W0 = im.naturalWidth, H0 = im.naturalHeight; // thu nhỏ từng nửa một cho mịn, không răng cưa
+      do { const W1 = Math.max(w, W0 >> 1), H1 = Math.max(h, H0 >> 1), b = document.createElement('canvas'); b.width = W1; b.height = H1; const x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, 0, 0, W1, H1); o = b; W0 = W1; H0 = H1 } while (W0 > w || H0 > h);
+      c.width = w; c.height = h; g.viewport(0, 0, w, h); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, o); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      if (!c.isConnected) im.after(c); im.style.visibility = 'hidden';
+    };
+    c.addEventListener('webglcontextlost', () => { c.remove(); im.style.visibility = '' }); // mất lớp vẽ thì trở về ảnh thường
+    ve1(); new ResizeObserver(ve1).observe(canh);
+  }
+  function hien() { if (daHien) return; daHien = true; try { dungDMX() } catch (e) { console.error(e) } t0 = performance.now(); if (W && anh[mq.matches ? 'dt' : 'rong']) khung(t0); canh.classList.add('cdong') }
   function veChu() {
     if (choChu && !giuChu) return;
     for (const k of [logK, chuK]) { if (!k) continue; const D = k.D, x = k.x / D, y = k.y / D, w = k.w / D, h = k.h / D;
