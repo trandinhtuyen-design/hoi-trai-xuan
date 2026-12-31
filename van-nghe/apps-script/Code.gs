@@ -78,7 +78,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const ham = { boot: boot_, login: login_, score: cham_, results: results_, votes: xemPhieu_,
-      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
+      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, editStaff: suaNV_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -89,7 +89,7 @@ function doPost(e) {
 function boot_(q) {
   try { donDiemThu_(); } catch (e) { console.error(e); }
   const kq = { ok: true, config: congKhai_(cauHinh_()) };
-  const u = docPhien_(q.session);
+  const u = conDung_(docPhien_(q.session));
   if (u) { kq.user = { code: u.c, name: u.n }; Object.assign(kq, daCham_(u.s)); }
   return kq;
 }
@@ -144,7 +144,7 @@ function ghiNV_(ds) {
   if (ds.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), ds.length + 1 - sh.getMaxRows());
   if (ds.length) sh.getRange(2, 1, ds.length, 2).setValues(ds.map(x => [chu_(x.code), chu_(x.name)]));
   if (cu > ds.length) sh.getRange(ds.length + 2, 1, cu - ds.length, sh.getLastColumn()).clearContent();
-  CacheService.getScriptCache().put('nvban', String(Date.now()), 21600); // danh sách đổi thì bỏ các mã đang nhớ tạm
+  CacheService.getScriptCache().put('nvban', Utilities.getUuid(), 21600); // danh sách đổi thì bỏ các mã đang nhớ tạm
 }
 
 /** mode 'thay': thay toàn bộ. mode 'them': thêm người mới, mã đã có thì cập nhật họ tên. */
@@ -167,11 +167,48 @@ function xoaNV_(q) {
   return khoaGhi_(() => ghiNV_(docNV_().filter(x => khoaNV_(x.code) !== k)));
 }
 
+/** Sửa mã và họ tên của một người. Phiếu đã chấm bằng mã cũ chuyển theo mã mới, nên sửa mã không thành thêm lượt chấm. */
+function suaNV_(q) {
+  const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
+  const code = cat_(q.moi, 40), name = cat_(q.name, 120), cu = khoaNV_(q.code), moi = khoaNV_(code);
+  if (!moi) return { ok: false, error: 'code' };
+  if (!name) return { ok: false, error: 'staffname' };
+  return khoaGhi_(() => {
+    const k = bang_(TAB.nv, 2).map(r => khoaNV_(r[0])), i = k.indexOf(cu), j = k.indexOf(moi);
+    if (i < 0) return j >= 0 && docNV_().some(x => khoaNV_(x.code) === moi && x.name === name) ? { phieu: 0 } : { ok: false, error: 'matnv' }; // gửi lại vì mạng yếu thì lần trước đã sửa rồi
+    if (j >= 0 && j !== i) return { ok: false, error: 'trungma' };
+    tab_(TAB.nv).getRange(i + 2, 1, 1, 2).setValues([[chu_(code), chu_(name)]]);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().put('nvban', Utilities.getUuid(), 21600);
+
+    const sh = tab_(TAB.phieu), duoi = '|NV:' + cu, co = {}, thua = []; let n = 0;
+    bang_(TAB.phieu, COT_PHIEU.length).forEach((r, d) => {
+      let khoa = String(r[0]);
+      if (khoa.slice(khoa.indexOf('|')) === duoi) {
+        khoa = khoa.slice(0, khoa.indexOf('|')) + '|NV:' + moi; n++;
+        sh.getRange(d + 2, 1, 1, 1).setValues([[khoa]]); sh.getRange(d + 2, 5, 1, 2).setValues([[chu_(code), chu_(name)]]);
+      }
+      if (co[khoa]) thua.push(d + 2); else co[khoa] = true;
+    });
+    thua.reverse().forEach(d => sh.deleteRow(d)); // mã mới từng có phiếu cho cùng tiết mục thì chỉ giữ phiếu chấm trước
+    if (thua.length) { SpreadsheetApp.flush(); capNhatKetQua(); }
+    return { phieu: n };
+  });
+}
+
+/** Phiên đăng nhập chỉ còn dùng được khi mã và họ tên vẫn đúng như trong danh sách; đã sửa hoặc xóa thì phải đăng nhập lại. */
+function conDung_(u) {
+  if (!u) return null;
+  const x = timNV_(u.s.slice(3)), g = v => String(v).normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  return x && g(x.name) === g(u.n) ? u : null;
+}
+
 function khoaGhi_(viec) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  try { viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
-  return { ok: true, staff: docNV_() };
+  let kq;
+  try { kq = viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  return kq && kq.error ? kq : Object.assign({ ok: true, staff: docNV_() }, kq);
 }
 
 /**
@@ -184,6 +221,7 @@ function cham_(q) {
   if (!u) return { ok: false, error: 'login' };
   const cfg = cauHinh_(), d = Number(q.score), p = cfg.items.filter(x => x.id === String(q.item))[0];
   if (!congMo_()) return { ok: false, error: 'closed' };
+  if (!conDung_(u)) return { ok: false, error: 'login' };
   if (!p || DIEM.indexOf(d) < 0) return { ok: false, error: 'item' };
   const cu = daCham_(u.s);
   if (cu.scores[p.id]) return Object.assign(cu.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, cu); // gửi lại vì mạng yếu thì báo đã ghi
