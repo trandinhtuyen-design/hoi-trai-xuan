@@ -139,7 +139,7 @@ const khungVote = b => `<span class="nv" data-nv="${esc(b.id)}">${nutVote(b)}</s
 function capNhat() { // chỉ vẽ lại nút, ô lượt vote và thanh gửi để trang không giật
   for (const n of $$('.nv')) { const b = S.cfg.papers.find(p => p.id === n.dataset.nv), f = n.contains(document.activeElement); if (b) n.innerHTML = nutVote(b); if (f) n.querySelector('button')?.focus() }
   for (const l of $$('[data-li]')) l.className = S.bo.has(l.dataset.li) ? 'dangbo' : S.voted[l.dataset.li] ? 'roi' : S.chon.has(l.dataset.li) ? 'dangchon' : '';
-  if ($('#oluot')) $('#oluot').innerHTML = oLuot();
+  if ($('#oluot')) { $('#oluot').innerHTML = oLuot(); vuaTen() }
   const g = $('#gbar'), n = S.chon.size, b = S.bo.size, co = S.user && (n || b) && S.cfg.open && location.hash !== '#quan-tri'; g.hidden = !co; document.body.classList.toggle('cogbar', !!co);
   if (co) g.innerHTML = `<div><b>${b ? `Bỏ ${b}, vote thêm ${n}` : `Đã chọn ${n} tờ`}</b><span>${conLai() ? `Còn ${conLai()} lượt vote` : 'Đã đủ lượt vote'}</span></div>${b ? '<button class="link" data-thoi>Thôi</button>' : ''}<button class="btn" data-gui>${b ? 'Gửi thay đổi' : 'Gửi vote'}</button>`;
 }
@@ -148,8 +148,15 @@ function oTren(e) {
   if (!S.cfg.open) return `<div class="luot"><img src="hoa-mai.webp" alt=""><div><b>Cổng vote đã đóng</b><span>Cảm ơn bạn đã tham gia!</span></div>${nutHD}</div>`;
   return `<div class="luot" id="oluot">${oLuot()}</div>${e ? loi(e) : ''}`;
 }
+// Mã - họ tên luôn nằm trên một dòng: tên dài thì tự thu nhỏ chữ cho vừa ô
+function vuaTen() {
+  const e = $('#oluot .maten'); if (!e) return; e.style.fontSize = '';
+  let c = parseFloat(getComputedStyle(e).fontSize); const r = e.clientWidth; if (!r) return;
+  if (e.scrollWidth > r) { c = Math.floor(c * r / e.scrollWidth * 10) / 10; e.style.fontSize = c + 'px' }
+  while (e.scrollWidth > r && c > 5) e.style.fontSize = (c -= .2) + 'px';
+}
 const oLuot = () => { const q = S.cfg.quota, c = conLai(), n = Object.keys(S.voted).length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${esc(S.user.ma)}${S.user.name === S.user.ma ? '' : ' - ' + esc(S.user.name)}</span>${n ? '' : '<button type="button" class="link" data-ra>Thoát ra</button>'}</div>${nutHD}` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span class="maten">${esc(S.user.ma)}${S.user.name === S.user.ma ? '' : ' - ' + esc(S.user.name)}</span>${n ? '' : '<button type="button" class="link" data-ra>Thoát ra</button>'}</div>${nutHD}` };
 // Hàng nằm ngoài khung báo: số lượt vote còn lại
 const hangNgoai = e => `<div class="ngoai da"><div class="nd1">${oTren(e)}</div></div>`;
 
@@ -498,7 +505,7 @@ function vuaDong() {
   }
   $('#canh').chuDoi?.(); // dựng lại khối chữ kính theo cỡ chữ mới
 }
-addEventListener('resize', vuaDong); addEventListener('load', vuaDong); document.fonts?.ready.then(vuaDong);
+for (const f of [vuaDong, vuaTen]) { addEventListener('resize', f); addEventListener('load', f); document.fonts?.ready.then(f) }
 function apDung() { $('#ten').textContent = document.title = S.cfg.title; vuaDong(); banner(S.cfg.banner || CH.BANNER || '') }
 let lanXem = Date.now(); // mở lại trang sau khi đã vote ở máy khác: cập nhật ngay các bài đã vote
 document.addEventListener('visibilitychange', async () => {
