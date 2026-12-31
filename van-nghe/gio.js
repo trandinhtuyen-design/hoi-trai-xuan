@@ -57,6 +57,16 @@ window.canhXuan = canh => {
   }
   void main(){
     if(K<.5){ vec4 c=texture(T,uv)*A; c.rgb*=mix(vec3(1.),C.rgb,C.a); o=c;  // ảnh rời, nhuộm màu đêm
+    }else if(K>12.5){                                      // cành hoa có ánh lồng đèn hắt vào. V[0]: tâm lồng đèn và tầm chiếu (px), V[1].x: đèn đang sáng cỡ nào
+      vec4 c=texture(T,uv)*A; vec2 e=2.2/vec2(textureSize(T,0)),v=V[0].xy-q; float r=length(v)/V[0].z; v/=max(length(v),1.);
+      #define CAO(o) dot(textureLod(T,uv+(o)*e*2.,1.6),vec4(.30,.45,.15,.35))
+      vec2 n=vec2(CAO(vec2(-1.,0.))-CAO(vec2(1.,0.)),CAO(vec2(0.,-1.))-CAO(vec2(0.,1.)))*3.2; n/=max(1.,length(n));       // cánh hoa nghiêng về phía nào, suy từ chỗ sáng tối của ảnh
+      float g=dot(c.rgb,vec3(.3,.55,.15)),huong=clamp(.52-.80*dot(n,v),0.,1.4),xa=1.28*exp(-r*3.1)*V[1].x;                        // mặt quay về phía đèn thì sáng, khuất thì tối
+      vec3 am=mix(vec3(1.,.50,.20),vec3(1.,.72,.38),exp(-r*4.5)),nen=c.rgb*C.rgb*mix(1.,.86,min(xa,1.));
+      nen+=c.rgb*am*xa*huong*2.5;                                                                                             // ánh đèn ấm hắt lên cánh hoa, lá, vỏ cây
+      nen+=c.rgb*c.rgb*vec3(1.,.55,.25)*xa*.55;                                                                              // cánh hoa mỏng nên ánh đèn thấm qua
+      nen+=am*c.a*pow(clamp(-dot(n,v),0.,1.),2.5)*xa*(.10+.55*g);                                                            // mép cánh bắt sáng
+      o=vec4(min(nen,vec3(c.a)),c.a);
     }else if(K<1.5){                                       // trời sao: quay thật chậm quanh một điểm dưới chân trời
       float g=.16*sin(t*.016); vec2 z=q/R.x-vec2(.5,.95),v=vec2(z.x*cos(g)-z.y*sin(g),z.x*sin(g)+z.y*cos(g));
       vec2 w=(v+vec2(.5,.95)+vec2(.30+.05*sin(t*.011),.26))/vec2(1.62,1.08);
@@ -276,16 +286,18 @@ window.canhXuan = canh => {
         ve(anh.tan, X(x) + lech - z / 2, Y(y - h * .45) - cao - z / 2, z, z, {mo: Math.min(1, k * 9) * (1 - k) ** 1.1 * (.62 + .38 * Math.sin(t * 5 + e.l * 3))});
       } }
     thuong();
-    const bw = hep ? W * .335 : W * .215, bien = bw * .046, den = (b, uvx, uvy, ph) => { // lồng đèn treo vào đúng điểm trên cành nên nhún theo cành
+    const bw = hep ? W * .335 : W * .215, bien = bw * .046, den = (b, uvx, uvy, ph, chi) => { // lồng đèn treo vào đúng điểm trên cành nên nhún theo cành
       const d = b ? 1 - uvx : uvx, k = d ** 1.6, a = b ? anh.mai : anh.dao, x = (b ? W - bw : 0) + uvx * bw + bien * .4 * k * Math.sin(t * .9 - d * 3), y = uvy * bw * a.r + bien * k * (gust(t) * .55 + Math.sin(t * 1.2 - d * 4) * .4), w = bw * .25, h = w * anh.den.r;
       const T = t + ph * 7, bb = .62 + .24 * Math.sin(T * 1.7) + .14 * Math.sin(T * 4.3 + 1) * Math.sin(T * 2.6), rt = .078 * gust(t - .5 + ph) + .022 * Math.sin(t * 1.7 + ph);
-      cong(); ve(anh.lua1, x - w * 2.1, y - w * .9, w * 4.2, w * 4.2, {mo: .20 + .30 * bb}); thuong();
+      if (chi) return [x - Math.sin(rt) * w * 1.2, y + Math.cos(rt) * w * 1.2, bb]; // chỉ hỏi vị trí tâm và độ sáng, chưa vẽ
+      cong(); ve(anh.lua1, x - w * 2.1, y - w * .9, w * 4.2, w * 4.2, {mo: .26 + .36 * bb}); thuong();
       ve(anh.den, x - w / 2, y, w, h, {piv: [.5, 0], rot: rt, mau: AM});
       { const lw = w * .97, lh = w * .84, ly = w * .80; cong(); ve(null, x - lw / 2, y + ly, lw, lh, {k: 5, piv: [.5, -ly / lh], rot: rt, mo: 1, mau: [1, 1, 1, ph]}); thuong() }
     };
-    den(0, .125, .20, 0);
-    ve(anh.dao, 0, hep ? -4 : -8, bw, bw * anh.dao.r, {gio: bien, t, rung: bw * .0027, luoi: O40, mau: DEM});
-    ve(anh.mai, W - bw, hep ? -4 : -8, bw, bw * anh.mai.r, {gio: bien, t: t + .6, ben: 1, rung: bw * .0027, luoi: O40, mau: DEM});
+    const hat = (...v) => { const [x, y, sang] = den(...v, 1); gl.uniform3fv(u.V, [x, y, bw, .35 + 1.05 * sang, 0, 0]) }; // ánh lồng đèn hắt lên cành, sáng tối theo đúng ngọn đèn
+    den(0, .125, .20, 0); hat(0, .125, .20, 0);
+    ve(anh.dao, 0, hep ? -4 : -8, bw, bw * anh.dao.r, {gio: bien, t, rung: bw * .0027, luoi: O40, mau: DEM, k: 13}); hat(1, .895, .20, 1.4);
+    ve(anh.mai, W - bw, hep ? -4 : -8, bw, bw * anh.mai.r, {gio: bien, t: t + .6, ben: 1, rung: bw * .0027, luoi: O40, mau: DEM, k: 13});
     den(1, .895, .20, 1.4);
     for (const h of HOA) { const p = (h.p + t * h.v) % 1, z = (hep ? 5.5 : 8) * h.s, x = W * (p * 1.15 - .05) + Math.sin(t * .6 + h.y * 20) * 22 + gust(t - h.y) * (hep ? 7 : 14), y = H * (.10 + h.y * .35 + p * .62) + Math.sin(t * .9 + h.p * 30) * 10, xoay = Math.abs(Math.cos(t * 1.1 + h.p * 40)) * .8 + .2; ve(anh[h.k], x, y, z * xoay, z, {rot: t * .6 + h.p * 30, mo: Math.min(1, p * 8, (1 - p) * 6) * .9, mau: [.78, .70, .74, 1]}) }
     veChu();

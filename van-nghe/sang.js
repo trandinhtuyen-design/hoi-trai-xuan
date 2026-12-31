@@ -16,7 +16,7 @@
 .gsang .cosang{background:none!important;box-shadow:var(--bong)!important;isolation:isolate}
 .gsang .cosang::after,.gsang .cosang .t::after,.gsang .cosang .btn::before,.gsang .cosang .diem button::before,.gsang .cosang .dau2 i::before{visibility:hidden}
 .gsang .cosang .t,.gsang .cosang .btn,.gsang .cosang .diem button,.gsang .cosang .dau2 i,.gsang .cosang .o,.gsang .cosang .vach,.gsang .cosang .vach i{background:none!important;box-shadow:none!important;transition:none!important}
-.gsang .cosang .t img,.gsang .cosang>img{opacity:0}
+.gsang .cosang .t img,.gsang .cosang>img,.gsang .cosang .i svg{opacity:0}
 .gsang .cosang .diem button:disabled{opacity:1}.gsang .cosang .diem button:disabled:not([aria-pressed=true]){color:#ffffff6b}
 }`; document.head.append(css);
 
@@ -24,7 +24,7 @@
   const hop = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() };
   const doc = (goc_, ds, x, y, w, h) => { const a = goc_ * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), l = (Math.abs(w * s) + Math.abs(h * c)) / 2, m = g.createLinearGradient(x + w / 2 - s * l, y + h / 2 - c * l, x + w / 2 + s * l, y + h / 2 + c * l); for (const [k, v] of ds) m.addColorStop(k, v); return m };
   const chin = (a, s, b, x, y, w, h, dac) => { // ảnh khung chia 9 phần, góc giữ nguyên, cạnh kéo giãn
-    const W = a.naturalWidth, H = a.naturalHeight; b = Math.min(b, w / 2, h / 2); const X = [0, s, W - s, W], Y = [0, s, H - s, H], U = [x, x + b, x + w - b, x + w], V = [y, y + b, y + h - b, y + h];
+    const W = a.naturalWidth, H = a.naturalHeight; b = Math.min(b, w / 2, h / 2); const X = [0, s, W - s, W], Y = [0, s, H - s, H], t = v => Math.round(v * T) / T, U = [x, x + b, x + w - b, x + w].map(t), V = [y, y + b, y + h - b, y + h].map(t);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((dac || i !== 1 || j !== 1) && U[i + 1] - U[i] > .1 && V[j + 1] - V[j] > .1) g.drawImage(a, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], U[i], V[j], U[i + 1] - U[i], V[j + 1] - V[j]) };
   const vua = (a, x, y, w, h, tron) => { const W = a.naturalWidth, H = a.naturalHeight; if (!W) return; const k = tron ? Math.min(w / W, h / H) : Math.max(w / W, h / H); g.drawImage(a, x + (w - W * k) / 2, y + (h - H * k) / 2, W * k, H * k) };
   const bo = e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, vien = e => parseFloat(getComputedStyle(e, '::after').borderTopWidth) || 27;
@@ -34,7 +34,7 @@
   function ve(the) {
     const R = the.getBoundingClientRect(), w = the.offsetWidth, h = the.offsetHeight; if (!w || !h) return;
     let cv = the.querySelector(':scope>canvas.vesang'); if (!cv) { cv = document.createElement('canvas'); cv.className = 'vesang'; cv.setAttribute('aria-hidden', 'true'); the.prepend(cv) }
-    T = Math.min(devicePixelRatio || 1, 2.5, 2600 / h); o.width = Math.round(w * T); o.height = Math.round(h * T); g.setTransform(o.width / w, 0, 0, o.height / h, 0, 0); g.imageSmoothingQuality = 'high';
+    T = Math.min(devicePixelRatio || 1, 2.5, 2600 / h); o.width = Math.round(w * T); o.height = Math.round(h * T); g.setTransform(T, 0, 0, T, 0, 0); g.imageSmoothingQuality = 'high';
     const cho = e => { const r = e.getBoundingClientRect(); return [r.left - R.left, r.top - R.top, r.width, r.height] }, roi = the.classList.contains('roi'), r0 = bo(the);
     // mặt kính của ô
     hop(0, 0, w, h, r0); g.save(); g.clip();
@@ -49,7 +49,7 @@
     }
     for (const i of the.querySelectorAll(':scope>img')) if (i.complete && i.naturalWidth) { const [x, y, a, b] = cho(i); quang('#05021c88', 5, 3, () => vua(i, x, y, a, b, true)) }
     // số thứ tự
-    for (const i of the.querySelectorAll('.dau2 i')) { const [x, y, a, b] = cho(i); g.save(); hop(x, y, a, b, bo(i)); g.fillStyle = '#f29a06'; quang('#ffb80099', 9, 3, () => g.fill()); g.clip(); g.drawImage(chon, x, y, a, b); g.globalAlpha = .9; g.drawImage(giot, x, y, a, b); g.restore() }
+    for (const i of the.querySelectorAll('.dau2 i')) { const [x, y, a, b] = cho(i); g.save(); hop(x, y, a, b, bo(i)); g.fillStyle = '#f29a06'; quang('#ffb80099', 9, 3, () => g.fill()); g.save(); g.clip(); g.drawImage(chon, x, y, a, b); g.restore(); g.globalAlpha = .9; g.drawImage(giot, x, y, a, b); g.restore() }
     // thanh đã chấm
     for (const i of the.querySelectorAll('.vach')) { const [x, y, a, b] = cho(i), [p, q, c, d] = cho(i.firstElementChild); hop(x, y, a, b, b / 2); g.fillStyle = '#ffffff38'; g.fill(); if (c > 1) { g.save(); hop(p, q, c, d, d / 2); g.clip(); g.drawImage(vang, p, q, c, d); g.restore() } }
     // dãy điểm
@@ -59,6 +59,8 @@
       else { g.globalAlpha = i.disabled ? .42 : 1; hop(x, y, a, b, r); g.fillStyle = doc(180, [[0, '#ffffff66'], [.45, '#ffffff24'], [1, '#ffffff14']], x, y, a, b); g.fill() }
       g.globalAlpha *= .9; g.drawImage(giot, x - 1, y - 1, a + 2, b + 2); g.restore();
     }
+    // dấu hỏi
+    for (const i of the.querySelectorAll('.i svg')) { const [x, y, a, b] = cho(i), v = i.viewBox.baseVal, k = a / (v.width || 24), s = getComputedStyle(i); g.save(); g.translate(x, y); g.scale(k, k); g.translate(-v.x, -v.y); g.lineWidth = parseFloat(s.strokeWidth) || 2; g.lineCap = s.strokeLinecap; g.lineJoin = s.strokeLinejoin; g.strokeStyle = '#FFE27A'; for (const e of i.children) if (e.tagName === 'path') g.stroke(new Path2D(e.getAttribute('d'))); else if (e.tagName === 'circle') { g.beginPath(); g.arc(e.cx.baseVal.value, e.cy.baseVal.value, e.r.baseVal.value, 0, 7); g.stroke() } g.restore() }
     // ô nhập
     for (const i of the.querySelectorAll('.o')) { const [x, y, a, b] = cho(i), r = bo(i), f = document.activeElement === i, s = i.getAttribute('aria-invalid') === 'true'; hop(x, y, a, b, r); g.fillStyle = doc(180, [[0, '#0a02203d'], [1, '#ffffff1f']], x, y, a, b); g.fill(); const k = f || s ? 2 : 1.5; hop(x + k / 2, y + k / 2, a - k, b - k, r - k / 2); g.lineWidth = k; g.strokeStyle = s ? '#FF9A92' : f ? '#FFE27A' : '#ffffff59'; g.stroke() }
     // nút
