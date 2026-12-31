@@ -120,13 +120,14 @@ function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi,
 }
 // Mã và họ tên luôn nằm trọn trên một dòng: tên dài thì tự thu nhỏ chữ; vẫn quá nhỏ thì cho dòng này dùng cả chiều ngang ô
 function vuaTen() {
-  const o = $('#oluot .ai'); if (!o) return;
-  const vua = () => { o.style.fontSize = ''; const co = parseFloat(getComputedStyle(o).fontSize); let c = co; for (let i = 0; i < 4 && o.scrollWidth > o.clientWidth && c > 6; i++) o.style.fontSize = (c = Math.floor(c * o.clientWidth / o.scrollWidth * 10) / 10) + 'px'; return c };
-  o.classList.remove('dai'); if (vua() < 12) { o.classList.add('dai'); vua() }
+  const o = $('#oluot .ai'); if (!o) return; const h = o.parentNode;
+  const vua = () => { h.style.fontSize = ''; let a = 5, b = parseFloat(getComputedStyle(h).fontSize); if (o.scrollWidth <= o.clientWidth) return b;
+    for (let i = 0; i < 7; i++) { const c = (a + b) / 2; h.style.fontSize = c + 'px'; if (o.scrollWidth <= o.clientWidth) a = c; else b = c } h.style.fontSize = a + 'px'; return a };
+  h.classList.remove('dai'); if (vua() < 12) { h.classList.add('dai'); vua() }
 }
 addEventListener('resize', vuaTen); document.fonts?.ready.then(vuaTen);
 const oTienDo = () => { const n = daCham(), q = S.cfg.items.length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}${nutHD}` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div>${nutHD}<p class="ten1"><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}</p>` };
 function ve(e) {
   main.className = 'hep';
   if (location.hash === '#quan-tri') return veQT();
