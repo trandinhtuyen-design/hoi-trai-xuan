@@ -44,7 +44,7 @@ function caiDat() {
   if (taoTab_(ss, TAB.phieu, COT_PHIEU, [])) ss.getSheetByName(TAB.phieu).hideColumns(1);
   tabNV_();
   taoTab_(ss, TAB.kq, ['Hạng'], []);
-  CacheService.getScriptCache().remove('cfg');
+  nt_().remove('cfg');
   capNhatKetQua();
 }
 
@@ -65,6 +65,7 @@ function xoaPhieuThu() {
   if (tl !== ui.Button.YES) return;
   const sh = tab_(TAB.phieu);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  quenPhieu_();
   capNhatKetQua();
 }
 
@@ -77,6 +78,7 @@ function doGet() {
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
+    docTruoc_();
     const ham = { boot: boot_, login: login_, score: cham_, results: results_, votes: xemPhieu_,
       admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, editStaff: suaNV_, setPin: doiMaQT_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
@@ -98,11 +100,12 @@ function boot_(q) {
 function login_(q) {
   const k = khoaNV_(q.code);
   if (!k) return { ok: false, error: 'code' };
-  if (!cauHinh_().open) return { ok: false, error: 'closed' };
+  const cfg = cauHinh_();
+  if (!congMo_(cfg)) return { ok: false, error: 'closed' };
   const x = timNV_(k);
-  if (!x) return { ok: false, error: tabNV_().getLastRow() > 1 ? 'nostaff' : 'nolist' };
+  if (!x) return { ok: false, error: Number(nt_().get('nvn' + (nt_().get('nvban') || '0'))) > 0 || tabNV_().getLastRow() > 1 ? 'nostaff' : 'nolist' };
   const u = { k: 'nv', s: 'NV:' + k, c: x.code, n: x.name, x: Date.now() + GIO_PHIEN * 3600e3 };
-  return Object.assign({ ok: true, session: taoPhien_(u), user: { code: u.c, name: u.n } }, daCham_(u.s));
+  return Object.assign({ ok: true, session: taoPhien_(u), user: { code: u.c, name: u.n }, config: congKhai_(cfg) }, daCham_(u.s));
 }
 
 /* ---------- Danh sách nhân viên ---------- */
@@ -128,13 +131,26 @@ function docNV_() {
   return bang_(TAB.nv, 2).map(r => ({ code: String(r[0]).trim(), name: String(r[1]).trim() })).filter(x => x.code);
 }
 
-/** Tìm một mã. Người tìm thấy được nhớ tạm 10 phút, để khán giả đăng nhập cùng lúc không phải đọc lại cả danh sách. */
+/**
+ * Tìm một mã. Cả danh sách được nhớ tạm, chia thành 64 ngăn, nên đăng nhập không phải mở Sheet.
+ * Sửa thẳng trong Sheet thì khoảng 2 phút sau có hiệu lực (thêm người mới: 15 giây); sửa trên web thì có hiệu lực ngay.
+ */
 function timNV_(k) {
-  const cache = CacheService.getScriptCache(), khoa = 'nv' + (cache.get('nvban') || 0) + ':' + k, san = cache.get(khoa);
-  if (san) return JSON.parse(san);
-  const x = docNV_().filter(p => khoaNV_(p.code) === k)[0];
-  if (x) cache.put(khoa, JSON.stringify(x), 600);
-  return x || null;
+  const c = nt_(), v = c.get('nvban') || '0', i = ngan_(k, 64), khoa = 'nvs' + v + ':' + i;
+  const lay = () => { const s = c.get(khoa); return s ? JSON.parse(s) : null; }, ra = n => n[k] ? { code: n[k][0], name: n[k][1] } : null;
+  const o = lay();
+  if (!o) return trongKhoa_(10000, () => ra(lay() || napNV_(v)[i]), () => ra(napNV_(v)[i]));
+  const cu = (o[k] ? 'nvm' : 'nvd') + v; // nvm: còn mới với mã đã có; nvd: vừa đọc lại nên mã không thấy là không có thật
+  if (c.get(cu)) return ra(o);
+  c.put(cu, '1', o[k] ? 120 : 15);
+  try { return ra(napNV_(v)[i]); } catch (e) { console.error(e); return ra(o); }
+}
+function napNV_(v) {
+  const c = nt_(), ds = docNV_(), o = Array.from({ length: 64 }, () => ({})), ghi = {};
+  ds.forEach(x => { const k = khoaNV_(x.code), n = o[ngan_(k, 64)]; if (!n[k]) n[k] = [x.code, x.name]; });
+  o.forEach((n, i) => ghi['nvs' + v + ':' + i] = JSON.stringify(n));
+  try { c.putAll(ghi, 21600); c.putAll({ ['nvm' + v]: '1' }, 120); c.putAll({ ['nvd' + v]: '1' }, 15); c.put('nvn' + v, String(ds.length), 21600); } catch (e) { console.error(e); }
+  return o;
 }
 
 function xemNV_(q) { return saiMa_(q, cauHinh_()) || { ok: true, staff: docNV_() }; }
@@ -144,7 +160,7 @@ function ghiNV_(ds) {
   if (ds.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), ds.length + 1 - sh.getMaxRows());
   if (ds.length) sh.getRange(2, 1, ds.length, 2).setValues(ds.map(x => [chu_(x.code), chu_(x.name)]));
   if (cu > ds.length) sh.getRange(ds.length + 2, 1, cu - ds.length, sh.getLastColumn()).clearContent();
-  CacheService.getScriptCache().put('nvban', Utilities.getUuid(), 21600); // danh sách đổi thì bỏ các mã đang nhớ tạm
+  nt_().put('nvban', Utilities.getUuid(), 21600); // danh sách đổi thì bỏ các mã đang nhớ tạm
 }
 
 /** mode 'thay': thay toàn bộ. mode 'them': thêm người mới, mã đã có thì cập nhật họ tên. */
@@ -179,7 +195,7 @@ function suaNV_(q) {
     if (j >= 0 && j !== i) return { ok: false, error: 'trungma' };
     tab_(TAB.nv).getRange(i + 2, 1, 1, 2).setValues([[chu_(code), chu_(name)]]);
     SpreadsheetApp.flush();
-    CacheService.getScriptCache().put('nvban', Utilities.getUuid(), 21600);
+    nt_().put('nvban', Utilities.getUuid(), 21600);
 
     const sh = tab_(TAB.phieu), duoi = '|NV:' + cu, co = {}, thua = [], moc = mocThu_(); let n = 0;
     bang_(TAB.phieu, COT_PHIEU.length).forEach((r, d) => {
@@ -193,6 +209,7 @@ function suaNV_(q) {
     });
     thua.reverse().forEach(d => sh.deleteRow(d)); // mã mới từng có phiếu cho cùng tiết mục thì chỉ giữ phiếu chấm trước
     if (thua.length) { SpreadsheetApp.flush(); capNhatKetQua(); }
+    quenPhieu_();
     return { phieu: n };
   });
 }
@@ -204,40 +221,93 @@ function conDung_(u) {
   return x && g(x.name) === g(u.n) ? u : null;
 }
 
-function khoaGhi_(viec) {
+/* ---------- Nhớ tạm, để hàng trăm người vào cùng lúc không phải đọc Sheet ----------
+ * Google chỉ cho 30 lượt chạy cùng lúc trên một tài khoản. Mỗi lượt càng ngắn thì càng nhiều người vào được,
+ * nên vào web và đăng nhập chỉ đọc bộ nhớ tạm; chỉ lúc ghi điểm mới đụng tới Sheet. */
+let BN_ = {}; // các mục hay dùng, đọc một lần đầu lượt chạy thay vì hỏi từng mục
+function nt_() {
+  const c = CacheService.getScriptCache();
+  return {
+    get: k => k in BN_ ? BN_[k] : c.get(k),
+    moi: k => c.get(k),
+    put: (k, v, s) => { BN_[k] = String(v); c.put(k, v, s); },
+    putAll: (o, s) => { Object.keys(o).forEach(k => { if (k in BN_) BN_[k] = o[k]; }); c.putAll(o, s); },
+    remove: k => { delete BN_[k]; c.remove(k); },
+  };
+}
+function docTruoc_() {
+  const ks = ['cfg', 'cfg~', 'mo', 'nvban', 'pv', 'sk', 'kq', 'dc~', 'don' + mocThu_()], c = CacheService.getScriptCache(), co = c.getAll(ks);
+  BN_ = {}; ks.forEach(k => BN_[k] = co[k] === undefined ? null : co[k]);
+}
+let GIU_ = false;
+/** Chạy một việc trong khóa chung. Lượt này đang giữ khóa rồi thì chạy luôn. Không lấy được khóa thì trả về `hut`. */
+function trongKhoa_(cho, viec, hut) {
+  if (GIU_) return viec();
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  let kq;
-  try { kq = viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  if (!lock.tryLock(cho)) return hut();
+  GIU_ = true;
+  try { return viec(); } finally { GIU_ = false; lock.releaseLock(); }
+}
+/** Đọc qua bộ nhớ tạm. Quá `giay` thì chỉ một lượt đi đọc lại, các lượt khác dùng bản đang có; chưa có bản nào thì lần lượt chờ người đầu tiên đọc xong. */
+function nho_(khoa, giay, doc) {
+  const c = nt_(), lay = moi_ => { const s = moi_ ? c.moi(khoa) : c.get(khoa); return s ? JSON.parse(s) : null; };
+  const moi = () => { const v = doc(); try { c.put(khoa, JSON.stringify({ t: Date.now(), v: v }), 21600); } catch (e) { /* quá dài để nhớ tạm */ } return v; };
+  const o = lay();
+  if (!o) return trongKhoa_(10000, () => { const x = lay(true); return x ? x.v : moi(); }, moi);
+  if (Date.now() - o.t < giay * 1000 || c.get(khoa + '~')) return o.v;
+  c.put(khoa + '~', '1', 15);
+  try { return moi(); } catch (e) { console.error(e); return o.v; }
+}
+function ngan_(k, n) { let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h % n; }
+
+function khoaGhi_(viec) {
+  const kq = trongKhoa_(20000, () => { const x = viec(); SpreadsheetApp.flush(); return x; }, () => ({ ok: false, error: 'busy' }));
   return kq && kq.error ? kq : Object.assign({ ok: true, staff: docNV_() }, kq);
 }
 
 /**
  * Ghi một điểm. Cả khán giả thường chấm cùng lúc khi tiết mục vừa xong, nên không khóa chung cả bảng:
  * appendRow ghi nối an toàn khi nhiều người gửi một lúc. Nếu một người gửi từ hai máy đúng cùng thời điểm
- * mà lọt hai dòng thì chỉ dòng đầu tiên được tính (xem phieu_), dòng sau bị xóa ngay và máy gửi sau được báo là đã chấm rồi.
+ * mà lọt hai dòng thì chỉ dòng đầu tiên được tính (xem phieu_), dòng sau bị xóa và máy gửi sau được báo là đã chấm rồi.
  */
 function cham_(q) {
   const u = docPhien_(q.session);
   if (!u) return { ok: false, error: 'login' };
   const cfg = cauHinh_(), d = Number(q.score), p = cfg.items.filter(x => x.id === String(q.item))[0];
-  if (!congMo_()) return { ok: false, error: 'closed' };
+  if (!congMo_(cfg)) return { ok: false, error: 'closed' };
   if (!conDung_(u)) return { ok: false, error: 'login' };
   if (!p || DIEM.indexOf(d) < 0) return { ok: false, error: 'item' };
-  const cu = daCham_(u.s);
+  const cu = daCham_(u.s, true);
   if (cu.scores[p.id]) return Object.assign(cu.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, cu); // gửi lại vì mạng yếu thì báo đã ghi
+  const cache = nt_(), khoa = p.id + '|' + u.s, dau = 'ch' + u.s, ma = Utilities.getUuid();
+  let nghi = !!cache.get(dau); // có lượt khác của chính người này vừa gửi
+  cache.put(dau, ma, 60);
   try { donDiemThu_(); } catch (e) { console.error(e); }
-  tab_(TAB.phieu).appendRow([p.id + '|' + u.s, new Date(), p.id, chu_(p.name), chu_(u.c), chu_(u.n), d]);
-  SpreadsheetApp.flush();
-  try { xoaTrung_(p.id + '|' + u.s); } catch (err) { console.error(err); } // chưa xóa được thì phieu_ vẫn chỉ tính dòng đầu
+  if (ghiPhieu_([khoa, new Date(), p.id, chu_(p.name), chu_(u.c), chu_(u.n), d])) nghi = true;
 
-  const cache = CacheService.getScriptCache();
-  if (!cache.get('kq')) {
-    cache.put('kq', '1', 60);
+  const rieng = 'dc' + (cache.get('pv') || '0') + mocThu_() + ':' + u.s;
+  let diem;
+  if (nghi || cache.moi(dau) !== ma) {
+    try { xoaTrung_(khoa); } catch (err) { console.error(err); } // chưa xóa được thì phieu_ vẫn chỉ tính dòng đầu
+    diem = {}; phieu_().forEach(x => { if (x.s === u.s) diem[x.p] = x.d; });
+  } else diem = Object.assign({}, cu.scores, JSON.parse(cache.moi(rieng) || '{}'), { [p.id]: d });
+  cache.put('dc' + (cache.get('pv') || '0') + mocThu_() + ':' + u.s, JSON.stringify(diem), 120);
+
+  if (cache.moi(dau) === ma) cache.remove(dau);
+
+  if (!cache.moi('kq')) {
+    cache.put('kq', '1', 120);
     try { capNhatKetQua(); } catch (err) { console.error(err); } // điểm đã lưu, lỗi bảng tổng hợp không ảnh hưởng
   }
-  const moi = daCham_(u.s);
-  return Object.assign(moi.scores[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, moi);
+  return Object.assign(diem[p.id] === d ? { ok: true } : { ok: false, error: 'done' }, { scores: diem });
+}
+
+/** Ghi nối một dòng; Sheet đang bận thì chờ một nhịp rồi thử lại. Trả về true nếu đã phải thử lại. */
+function ghiPhieu_(dong) {
+  for (let i = 0; ; i++) {
+    try { tab_(TAB.phieu).appendRow(dong); SpreadsheetApp.flush(); return i > 0; }
+    catch (e) { if (i >= 3) throw e; console.error(e); SS_ = null; Utilities.sleep(300 + Math.random() * 700 * (i + 1)); }
+  }
 }
 
 /** Mỗi mã nhân viên chỉ còn đúng một dòng cho mỗi tiết mục: giữ dòng ghi trước, xóa các dòng sau. */
@@ -249,15 +319,13 @@ function xoaTrung_(khoa) {
     return ds.filter(x => x !== giu).map(x => x.d);
   };
   if (!tim().length) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;
-  try { tim().reverse().forEach(d => tab_(TAB.phieu).deleteRow(d)); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  trongKhoa_(5000, () => { tim().reverse().forEach(d => tab_(TAB.phieu).deleteRow(d)); SpreadsheetApp.flush(); quenPhieu_(); }, () => {});
 }
 
-/** Đọc thẳng ô đóng/mở trong Sheet, không qua bộ nhớ tạm, để đóng cổng là có hiệu lực ngay. */
-function congMo_() {
-  const r = bang_(TAB.cfg, 2).filter(d => String(d[0]).trim() === 'Mở chấm điểm')[0];
-  return !!r && (r[1] === true || String(r[1]).toUpperCase() === 'TRUE');
+/** Bấm đóng/mở trên web thì có hiệu lực ngay; đánh dấu thẳng trong Sheet thì khoảng 20 giây. */
+function congMo_(cfg) {
+  const v = nt_().get('mo');
+  return v ? v === '1' : cfg.open;
 }
 
 function results_(q) {
@@ -276,7 +344,7 @@ function xemPhieu_(q) {
 /** Trả về lỗi nếu mã quản trị sai, null nếu đúng. Sai 20 lần thì khóa 10 phút để chống dò mã. */
 function maQT_(s) { return String(s === undefined || s === null ? '' : s).trim().normalize('NFC'); }
 function saiMa_(q, cfg) {
-  const cache = CacheService.getScriptCache();
+  const cache = nt_();
   const sai = Number(cache.get('sai') || 0);
   if (sai >= 20) return { ok: false, error: 'locked' };
   if (cfg.pin && maQT_(q.pin) === cfg.pin) return null;
@@ -289,16 +357,15 @@ function admin_(q) {
 }
 
 function duLieuQT_() {
-  CacheService.getScriptCache().remove('cfg');
+  nt_().remove('cfg');
   const cfg = cauHinh_();
   return { ok: true, config: congKhai_(cfg), items: cfg.allItems, settings: { title: cfg.title, banner: cfg.banner, guide: cfg.guide, open: cfg.open } };
 }
 
 function coKhoa_(viec) {
-  const lock = LockService.getScriptLock();
-  let note;
-  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
-  try { note = viec(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  let ban = false;
+  const note = trongKhoa_(20000, () => { const x = viec(); SpreadsheetApp.flush(); return x; }, () => { ban = true; });
+  if (ban) return { ok: false, error: 'busy' };
   return Object.assign(duLieuQT_(), note ? { note: note } : {});
 }
 
@@ -354,7 +421,7 @@ function doiMaQT_(q) {
 }
 function dongMoCong_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
-  return coKhoa_(() => { ghiCauHinh_({ 'Mở chấm điểm': q.open === true }); CacheService.getScriptCache().remove('cfg'); SpreadsheetApp.flush(); capNhatKetQua(); });
+  return coKhoa_(() => { ghiCauHinh_({ 'Mở chấm điểm': q.open === true }); nt_().put('mo', q.open === true ? '1' : '0', 60); nt_().remove('cfg'); SpreadsheetApp.flush(); capNhatKetQua(); });
 }
 
 /** Nhận ảnh đã thu nhỏ từ trình duyệt, lưu vào Drive, cho phép người có link xem. */
@@ -379,9 +446,8 @@ function cat_(s, n) { return String(s === undefined || s === null ? '' : s).trim
 
 /* ---------- Đọc cấu hình ---------- */
 
-function cauHinh_() {
-  const cache = CacheService.getScriptCache(), san = cache.get('cfg');
-  if (san) return JSON.parse(san);
+function cauHinh_() { return nho_('cfg', 20, docCauHinh_); }
+function docCauHinh_() {
   const m = {};
   bang_(TAB.cfg).forEach(r => m[String(r[0]).trim()] = r[1]);
   const hien = v => v === true || v === '' || String(v).toUpperCase() === 'TRUE';
@@ -396,7 +462,6 @@ function cauHinh_() {
       photos: String(r[5]).split(/\s+/).filter(String) })),
   };
   cfg.items = cfg.allItems.filter(p => p.show);
-  try { cache.put('cfg', JSON.stringify(cfg), 20); } catch (e) { /* nội dung quá dài để lưu tạm thì đọc thẳng từ Sheet */ }
   return cfg;
 }
 
@@ -418,12 +483,10 @@ function mocThu_() {
  * trước lúc đó phieu_ cũng đã bỏ qua các phiếu này nên kết quả luôn đúng từ 00:00.
  */
 function donDiemThu_() {
-  const cache = CacheService.getScriptCache(), moc = mocThu_(), khoa = 'don' + moc;
+  const cache = nt_(), moc = mocThu_(), khoa = 'don' + moc;
   if (cache.get(khoa)) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(3000)) return;
-  try {
-    if (cache.get(khoa)) return; // người khác vừa dọn xong trong lúc chờ
+  trongKhoa_(3000, () => {
+    if (cache.moi(khoa)) return; // người khác vừa dọn xong trong lúc chờ
     const sh = tab_(TAB.phieu), ds = bang_(TAB.phieu, 2);
     let n = 0; // phiếu ghi nối theo thời gian nên phiếu cũ luôn nằm liền nhau ở trên cùng
     while (n < ds.length && (ds[n][1] === '' || new Date(ds[n][1]).getTime() < moc)) n++;
@@ -432,7 +495,7 @@ function donDiemThu_() {
       sh.deleteRows(2, n); SpreadsheetApp.flush(); capNhatKetQua();
     }
     cache.put(khoa, '1', 21600);
-  } finally { lock.releaseLock(); }
+  }, () => {});
 }
 
 /** Mọi phiếu hợp lệ: chấm bằng mã nhân viên, mỗi người mỗi tiết mục chỉ tính phiếu đầu tiên. Phiếu chấm thử bằng Gmail của bản cũ không được tính. */
@@ -446,11 +509,27 @@ function phieu_() {
   return ds;
 }
 
-function daCham_(sub) {
-  const o = {};
-  phieu_().forEach(x => { if (x.s === sub) o[x.p] = x.d; });
-  return { scores: o };
+function daCham_(sub, chac) {
+  const c = nt_(), goc = (c.get('pv') || '0') + mocThu_(), rieng = c.get('dc' + goc + ':' + sub);
+  if (rieng) return { scores: JSON.parse(rieng) };
+  const khoa = 'dcs' + goc + ':' + ngan_(sub, 8), lay = () => { const s = c.get(khoa); return s ? JSON.parse(s) : null; }, doc = () => napPhieu_(goc)[ngan_(sub, 8)].v[sub] || {};
+  const o = lay(), tuoi = o ? Date.now() - o.t : 1e9;
+  if (tuoi < 25e3) return { scores: o.v[sub] || {} };
+  // sắp ghi điểm (chac) thì không dùng bản quá 100 giây: người vừa chấm được nhớ riêng 120 giây nên không lọt khoảng trống
+  if (!o || chac && tuoi > 100e3) return { scores: trongKhoa_(10000, () => { const x = lay(); return x && Date.now() - x.t < 25e3 ? x.v[sub] || {} : doc(); }, doc) };
+  if (c.get('dc~')) return { scores: o.v[sub] || {} };
+  c.put('dc~', '1', 15);
+  try { return { scores: doc() }; } catch (e) { console.error(e); return { scores: o.v[sub] || {} }; }
 }
+function napPhieu_(goc) {
+  const t = Date.now(), o = Array.from({ length: 8 }, () => ({ t: t, v: {} })), ghi = {};
+  phieu_().forEach(x => { const v = o[ngan_(x.s, 8)].v; (v[x.s] = v[x.s] || {})[x.p] = x.d; });
+  o.forEach((n, i) => ghi['dcs' + goc + ':' + i] = JSON.stringify(n));
+  try { nt_().putAll(ghi, 21600); } catch (e) { console.error(e); }
+  return o;
+}
+/** Phiếu vừa bị sửa hay xóa: bỏ các bản nhớ tạm về việc ai đã chấm gì. */
+function quenPhieu_() { nt_().put('pv', Utilities.getUuid(), 21600); }
 
 /** Xếp hạng theo điểm trung bình; bằng nhau thì đồng hạng. */
 function tongHop_(cfg) {
@@ -477,8 +556,13 @@ function capNhatKetQua() {
 /* ---------- Đăng nhập ---------- */
 
 function ky_(s) {
-  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
-  if (!secret) throw new Error('Chưa chạy caiDat');
+  const c = nt_(); // chỉ mã này đọc được bộ nhớ tạm của chính nó
+  let secret = c.get('sk');
+  if (!secret) {
+    secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+    if (!secret) throw new Error('Chưa chạy caiDat');
+    c.put('sk', secret, 21600);
+  }
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, secret));
 }
 function taoPhien_(u) {
