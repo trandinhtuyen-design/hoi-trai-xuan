@@ -149,7 +149,7 @@ function oTren(e) {
   return `<div class="luot" id="oluot">${oLuot()}</div>${e ? loi(e) : ''}`;
 }
 const oLuot = () => { const q = S.cfg.quota, c = conLai(), n = Object.keys(S.voted).length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${esc(S.user.name)}${S.user.name === S.user.ma ? '' : ' · ' + esc(S.user.ma)}</span>${n ? '' : '<button type="button" class="link" data-ra>Không phải bạn?</button>'}</div>${nutHD}` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q && !S.bo.size ? 'Bạn đã vote xong' : `Còn ${c}/${q} lượt vote`}</b><i class="vach"><i style="width:${(q - c) / q * 100}%"></i></i><span>${esc(S.user.ma)}${S.user.name === S.user.ma ? '' : ' - ' + esc(S.user.name)}</span>${n ? '' : '<button type="button" class="link" data-ra>Thoát ra</button>'}</div>${nutHD}` };
 // Hàng nằm ngoài khung báo: số lượt vote còn lại
 const hangNgoai = e => `<div class="ngoai da"><div class="nd1">${oTren(e)}</div></div>`;
 
