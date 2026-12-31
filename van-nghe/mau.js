@@ -15,6 +15,7 @@ window.MAU = (() => {
     if (a === 'staff') return dsnv();
     if (a === 'votes') return {ok: true, votes: phieu.map((x, i) => ({t: x.t || Date.UTC(2026, 11, 30, 2) + i * 7300, code: x.u.startsWith('mau-') ? String(5001 + Number(x.u.slice(4))) : x.u, name: tim(x.u)?.[1] || 'Người mẫu ' + (Number(x.u.slice(4)) + 1), item: x.p, d: x.d}))};
     if (a === 'saveStaff') { if (d.mode === 'thay') nv = []; for (const [c, n] of d.rows) { const x = tim(c); if (x) x[1] = n; else nv.push([c, n]) } return dsnv() }
+    if (a === 'editStaff') { const x = tim(d.code), y = tim(d.moi); if (!x) return {ok: false, error: 'matnv'}; if (y && y !== x) return {ok: false, error: 'trungma'}; let n = 0; for (const p of phieu) if (p.u === x[0]) { p.u = d.moi; n++ } x[0] = d.moi; x[1] = d.name; return {...dsnv(), phieu: n} }
     if (a === 'deleteStaff') { nv = nv.filter(x => x !== tim(d.code)); return dsnv() }
     if (a === 'score') {
       if (!D.settings.open) return {ok: false, error: 'closed'};
