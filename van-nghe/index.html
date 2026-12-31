@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a1440">
 <link rel="icon" href="logo-dmx.png">
-<link rel="preload" as="image" href="dem-rong.webp?v=b3c7364a" media="(min-width:640.1px)" fetchpriority="high">
-<link rel="preload" as="image" href="dem-dt.webp?v=b3c7364a" media="(max-width:640px)" fetchpriority="high">
-<link rel="preload" as="image" href="ten-kinh.webp?v=b3c7364a">
+<link rel="preload" as="image" href="dem-rong.webp?v=59ac6ca9" media="(min-width:640.1px)" fetchpriority="high">
+<link rel="preload" as="image" href="dem-dt.webp?v=59ac6ca9" media="(max-width:640px)" fetchpriority="high">
+<link rel="preload" as="image" href="ten-kinh.webp?v=59ac6ca9">
 <link rel="preload" as="image" href='khung-kinh.webp?v=dbd85224'>
 <link rel="preload" as="image" href='giot-kinh.webp?v=dbd85224'>
 <link rel="preload" as="image" href='nen-kinh.webp?v=dbd85224'>
@@ -74,10 +74,10 @@ main.rong{max-width:1080px}main.vua{max-width:820px}
 .anh i{position:absolute;right:10px;bottom:10px;background:#2B1010c9;color:#fff;font:600 13px/1 BVP;padding:7px 10px;border-radius:20px}
 .chude{font-weight:700;margin:12px 0 0;font-size:18px}
 .nd{white-space:pre-line;margin:6px 0 0}.nd.gon{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.luot{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:12px 16px;border-radius:16px;background:linear-gradient(#FFF6D2,#FFE69A);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #E4B437,0 8px 14px -8px #5a060c88}
-.luot>div{flex:1}.luot b{display:block;font-size:19px;line-height:1.3}.luot div span{display:block;font-size:14px;color:#5F4415;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.luot>img{width:48px;flex:none;filter:drop-shadow(0 3px 3px #5a060c55)}.vach{display:block;height:8px;border-radius:4px;background:#fff9;margin:5px 0 3px;overflow:hidden;box-shadow:inset 0 1px 2px #5a060c33}.vach i{display:block;height:100%;border-radius:4px;background:linear-gradient(#F0525A,#A80F18);transition:width .25s}
-@media(max-width:480px){.luot{gap:10px;padding:10px 12px}.luot>img{width:38px}.luot b{font-size:17px}}.luot .i{margin:-6px -6px -6px 0}
+.luot{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 12px;margin:14px 0 4px;padding:12px 16px;border-radius:16px;background:linear-gradient(#FFF6D2,#FFE69A);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #E4B437,0 8px 14px -8px #5a060c88}
+.luot>div{grid-column:2}.luot>.link{grid-column:3;white-space:nowrap;padding-inline:4px;margin:0}.luot>.i{grid-column:4}.luot b{display:block;font-size:19px;line-height:1.3}.luot .ai{grid-column:2/-1;grid-row:2;font-size:15px;font-weight:600;line-height:1.35;color:#5F4415;overflow-wrap:anywhere}
+.luot>img{width:48px;grid-row:1/3;filter:drop-shadow(0 3px 3px #5a060c55)}.vach{display:block;height:8px;border-radius:4px;background:#fff9;margin:5px 0 3px;overflow:hidden;box-shadow:inset 0 1px 2px #5a060c33}.vach i{display:block;height:100%;border-radius:4px;background:linear-gradient(#F0525A,#A80F18);transition:width .25s}
+@media(max-width:350px){.luot>.link{font-size:14px;padding-inline:0}#oluot b{font-size:15px}}@media(max-width:480px){.luot{gap:4px 8px;padding:10px 12px}.luot>img{width:38px}.luot b{font-size:17px}}.luot .i{margin:-6px -6px -6px 0}
 .tk{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin-top:10px;padding:8px 14px;border:0;border-radius:14px;text-align:left;background:linear-gradient(#fff,#F8ECE9);box-shadow:0 0 0 1px #E3CBC6}.tk:hover{background:#FFF6D2}.tk i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--troi);color:#fff;font:700 18px BVP}.tk span{font-size:14px;color:var(--mo)}.tk b{display:block;color:var(--ink);font-size:16px}
 .o{width:100%;min-height:48px;border:2px solid var(--ke);border-radius:12px;padding:11px 14px;background:#fff;font-size:16px}
 .o:focus{border-color:var(--troi);outline:0}
@@ -172,11 +172,11 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 .canh .nen,.canh .chu{opacity:0;transition:opacity .4s}.canh.canhdu .nen,.canh.canhdu .chu{opacity:1}
 .canh .gio{opacity:0;transition:opacity .5s}.canh.cdong .gio{opacity:1}
 .canh.anhten h1{position:relative;color:transparent;background:none;filter:none}
-.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=b3c7364a) 50%/100% 100%}
+.canh.anhten h1::before{content:"";position:absolute;left:50%;top:-0.4137em;width:13.1461em;height:2.15em;margin-left:-6.5731em;background:url(ten-kinh.webp?v=59ac6ca9) 50%/100% 100%}
 @media(max-width:640px){.canh::before{background-image:url(data:image/webp;base64,UklGRlYBAABXRUJQVlA4IEoBAAAQCACdASokAB4APwF4slOrJySiqrgIAWAgCWwAnTM9wr+rq2c+BZPhEhoJY47Pq6zgAGPhHsi6+FCKuAQ9sB3Z5nICUkJzZkUAAP70tm/shNSpWKwa8AHJcWUG9mC/jyobVHBYgecB96YEOfiCSj/D53duT1PtEYQL2UHAjfa3wWwvLwVe4H5AniH6tkCXHjfpiFpBeqLts6/1lH4vu7A4ohRuWc5bgK+0WTArbsIb9zREJ3MYqRCCM1RI7jJiOHVKykh8BxnHmYvgxvwTAduKcUWYF3glqiAr+aDNgFdJ5hEDbIrRWTmT3njekxizXSyvIEItaKuomHN7Htg6VrgRX4NkzVafp1Wi5OmJol74Gp0XiXC3ykLDs/mSR93Lf1OFM8ELrqCSrcQpDZCUJ1Qz/p/fQx1pqbzcPc2aUNsNewqmX/BLxOhscAA=)}}
 @media(prefers-reduced-motion:reduce){.canh .nen,.canh .chu,.canh .gio{transition:none}}
 </style>
-<link rel="stylesheet" href="kinh.css?v=b3c7364a">
+<link rel="stylesheet" href="kinh.css?v=59ac6ca9">
 </head>
 <body>
 
@@ -185,14 +185,14 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
  <div class="thanh" id="thanh" hidden><img class="logo" src="logo-dmx.png" alt="DMX"></div>
  <img id="anhbanner" alt="Banner văn nghệ hội trại" hidden>
  <div class="canh anhten" id="canh">
-  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=b3c7364a"><img class="nen" src="dem-rong.webp?v=b3c7364a" alt=""></picture>
-  <div class="chu"><img class="logo" src="logo-kinh.webp?v=b3c7364a" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
+  <picture><source media="(max-width:640px)" srcset="dem-dt.webp?v=59ac6ca9"><img class="nen" src="dem-rong.webp?v=59ac6ca9" alt=""></picture>
+  <div class="chu"><img class="logo" src="logo-kinh.webp?v=59ac6ca9" alt="DMX"><h1 id="ten" data-goc="Văn Nghệ Hội Trại Xuân 2027">Văn Nghệ Hội Trại Xuân 2027</h1></div>
  </div>
 </header>
 <script>
 (() => { // tên đã đổi trong trang quản trị thì dùng chữ thường ngay từ đầu; ảnh nền, logo, tiêu đề cùng sẵn sàng mới hiện
   const c = document.getElementById('canh'), h = document.getElementById('ten'), t = new Image(); let ten; try { ten = localStorage.getItem('vn-ten') } catch {}
-  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = 'ten-kinh.webp?v=b3c7364a';
+  if (ten && ten !== h.dataset.goc) { h.textContent = ten; c.classList.remove('anhten') } else t.src = 'ten-kinh.webp?v=59ac6ca9';
   Promise.race([Promise.all([c.querySelector('.nen'), c.querySelector('.logo'), ...(t.src ? [t] : [])].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 5000))]).then(() => c.classList.add('canhdu'));
 })();
 </script>
@@ -203,11 +203,11 @@ footer{text-align:center;padding:0 16px 32px;color:#FFD9D3;font-size:14px}footer
 <dialog id="hoi"></dialog><dialog id="xem"></dialog><div id="nhac" role="status" hidden></div>
 
 
-<script src="config.js?v=b3c7364a"></script>
-<script src="qrcode.js?v=b3c7364a"></script>
-<script src="mau.js?v=b3c7364a"></script>
-<script src="gio.js?v=b3c7364a"></script>
-<script src="app.js?v=b3c7364a"></script>
-<script src="kinh.js?v=b3c7364a"></script>
+<script src="config.js?v=59ac6ca9"></script>
+<script src="qrcode.js?v=59ac6ca9"></script>
+<script src="mau.js?v=59ac6ca9"></script>
+<script src="gio.js?v=59ac6ca9"></script>
+<script src="app.js?v=59ac6ca9"></script>
+<script src="kinh.js?v=59ac6ca9"></script>
 </body>
 </html>

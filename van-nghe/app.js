@@ -119,7 +119,7 @@ function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi,
   if ($('#oluot')) $('#oluot').innerHTML = oTienDo();
 }
 const oTienDo = () => { const n = daCham(), q = S.cfg.items.length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i><span>${esc(S.user.name)} · ${esc(S.user.code)}</span></div>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}${nutHD}` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}${nutHD}` };
 function ve(e) {
   main.className = 'hep';
   if (location.hash === '#quan-tri') return veQT();
