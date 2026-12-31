@@ -18,7 +18,7 @@ const TY_LE = 55; // mặc định: mỗi người được vote 55% tổng số
 /* ---------- Cài đặt & menu ---------- */
 
 function onOpen() {
-  try { SS_ = SpreadsheetApp.getActiveSpreadsheet(); donKetQuaThu(); } catch (err) { console.error(err); }
+  try { SS_ = SpreadsheetApp.getActiveSpreadsheet(); donKetQuaThu(); capNhatKetQua(); } catch (err) { console.error(err); }
   SpreadsheetApp.getUi().createMenu('Hội Trại Xuân')
     .addItem('Cập nhật tab Kết quả', 'capNhatKetQua')
     .addItem('Dọn các vote đã hủy của bản cũ', 'donPhieuDaHuy')
@@ -291,7 +291,10 @@ function xoaDong_(sh, ds) {
 
 function results_(q) {
   const cfg = cauHinh_(), sai = saiMa_(q, cfg);
-  return sai || Object.assign({ ok: true, config: congKhai_(cfg) }, tongHop_(cfg));
+  if (sai) return sai;
+  const cache = CacheService.getScriptCache();
+  if (!cache.get('kqx')) { cache.put('kqx', '1', 60); try { capNhatKetQua(); } catch (err) { console.error(err); } } // quản trị đang xem thì tab Kết quả trong Sheet cũng được làm mới
+  return Object.assign({ ok: true, config: congKhai_(cfg) }, tongHop_(cfg));
 }
 
 /* ---------- Quản trị nội dung (đều cần mã quản trị) ---------- */
