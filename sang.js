@@ -25,7 +25,7 @@ SANG.xong = (async () => {
   }
 
   const css = document.createElement('style'); css.textContent = `@media screen{
-html.bu img{filter:brightness(var(--bu))}html.bu .luot>img{filter:brightness(var(--bu)) drop-shadow(0 3px 3px #5a060c55)}html.bu .dau{filter:brightness(var(--bu)) drop-shadow(0 12px 12px #5a060c59)}
+html.bu :is(img,.i svg,.btn svg,.davote svg){filter:brightness(var(--bu))}html.bu .luot>img{filter:brightness(var(--bu)) drop-shadow(0 3px 3px #5a060c55)}html.bu .dau{filter:brightness(var(--bu)) drop-shadow(0 12px 12px #5a060c59)}
 html.bu .canh::before{filter:blur(16px) brightness(var(--bu))}html.bu .canh .logo{filter:brightness(var(--bu)) drop-shadow(0 2px 4px #02235499)}
 html.sg body::before{display:none}
 .nensg{position:fixed;left:0;top:0;width:100%;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none}
