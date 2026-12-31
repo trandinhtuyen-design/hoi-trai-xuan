@@ -1,7 +1,7 @@
 // Đêm hội trại chuyển động: trời sao trôi chậm, mây mỏng, lửa trại cháy có tàn lửa bay.
 // Gió: rèm nhung gợn sóng, dây đèn, cây, vải lều, cành hoa, lồng đèn và ngọn lửa cùng lay theo một luồng gió từ trái sang.
 // Sân khấu mộc: khung chữ nhật bằng tre, vách và sàn ván gỗ, phông màn nhung xanh ĐMX liền một tấm; ánh sáng chỉ từ các dây bóng đèn vàng ấm giăng ngang phông, sáng lan dần theo nhịp từ hai cột vào giữa; lồng đèn có ngọn lửa bên trong.
-// Chữ DMX khối 3D bằng kính dựng sẵn thành 9 lớp ánh sáng, cộng theo màu đèn đang chiếu.
+// Chữ DMX là ảnh hộp đèn nét cao đặt trên cảnh; cảnh động chỉ vẽ quầng sáng của chữ.
 // Vẽ bằng WebGL trên một canvas; tự dừng khi cuộn khỏi banner hoặc khi máy bật "giảm chuyển động".
 const PB = new URL(document.currentScript.src).search; // số phiên bản, để ảnh và mã luôn cùng một bản
 window.canhXuan = canh => {
@@ -71,20 +71,6 @@ window.canhXuan = canh => {
       vec2 th=vec2((uv.x-L.x)/L.z,(uv.y-L.y+.012)/.055); float hg=exp(-dot(th,th)*.9)*smoothstep(.30,.75,c.r-c.b); // than hồng thở chậm theo từng vùng
       c.rgb*=1.+hg*(.85*nz(vec2(uv.x*150.,uv.y*110.)+t*vec2(.25,.55))-.22+.30*(B-.5));
       o=vec4(min(c.rgb,1.)*1.,c.a);
-    }else if(K>10.5){                                      // bóng của chữ đổ xuống sàn gỗ, lấy từ bản dựng 3D
-      float s=texture(T,(vec2(2.,2.)+clamp(uv,.003,.997))/vec2(4.,3.)).g*A; o=vec4(vec3(.17,.065,.012)*s,s);
-    }else if(K>9.5){                                       // chữ DMX khối 3D: cộng 9 lớp ánh sáng dựng sẵn, V: màu và độ sáng từng lớp; ô 9 là nét chữ
-      vec3 c=vec3(0.); vec2 z=clamp(uv,.003,.997);
-      for(int i=0;i<9;i++){ vec3 m=texture(T,(vec2(float(i%4),float(i/4))+z)/vec2(4.,3.),-.5).rgb; c+=m*m*V[i]; }
-      float a=smoothstep(.04,.96,texture(T,(vec2(1.,2.)+z)/vec2(4.,3.),-.5).g); c=c*(1.+c*.30)/(1.+c); c=pow(min(c*1.12,1.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35);
-      vec3 y0=texture(T,z/vec2(4.,3.),-.5).rgb; float loi=smoothstep(.10,.34,y0.r-y0.b*1.15);                    // lõi vàng; phần còn lại là vỏ kính trong, nhìn xuyên thấy phên tre phía sau
-      vec2 m0=(vec2(1.,2.)+z)/vec2(4.,3.),h=vec2(5./3600.,5./1014.); vec2 n=vec2(textureLod(T,m0-vec2(h.x,0.),2.).g-textureLod(T,m0+vec2(h.x,0.),2.).g,textureLod(T,m0-vec2(0.,h.y),2.).g-textureLod(T,m0+vec2(0.,h.y),2.).g);
-      float l=length(n),vm=a*smoothstep(.12,.55,l),sg=dot(n/max(l,.001),normalize(vec2(.45,.89)));             // viền kính bắt sáng: trên trái rõ, dưới phải nhẹ
-      c+=vm*vec3(1.,.93,.78)*(.62*pow(max(-sg,0.),2.)+.30*pow(max(sg,0.),3.)+.10); c*=mix(.80,1.,max(loi,vm)); float al=a*mix(.42,1.,loi);
-      float day=textureLod(T,m0,5.2).g*.55+textureLod(T,m0,4.).g*.45,tam=smoothstep(.50,.98,day);              // đèn trong lòng chữ: sáng đều và liên tục, tim nét gần trắng, ra mép vàng đậm hơn
-      vec3 den=mix(vec3(1.,.60,.02),mix(vec3(1.03,.82,.06),vec3(1.08,.99,.50),smoothstep(.45,1.,tam)),smoothstep(0.,.62,tam));
-      float g3=dot(c,vec3(.3,.55,.15)); vec3 trong=den*(.90+.14*g3)+vec3(1.,.9,.6)*vm*.06,vo=vec3(1.,.58,.05)*(.80+.30*g3);  // vỏ kính hứng ánh đèn từ trong ra nên viền cũng sáng, không còn vành tối; g3 giữ lại khối 3D
-      c=mix(vo,trong,loi); al=max(al,a*.86); o=vec4(min(c,1.)*smoothstep(0.,.35,a),al)*A;
     }else if(K>8.5){                                       // sân khấu: ánh dây bóng đèn hắt lên tre, ván gỗ và vải nhung, sáng cùng nhịp với từng bóng
       vec2 p=vec2((q.x-C.x)/C.y,(q.y-C.z)/C.w); vec4 c=canh(uv,p); float g=dot(c.rgb,vec3(.3,.55,.15)),k=0.;
       float X=abs(p.x-1000.),U=min(X/285.,1.),day0=498.-92.*U*U;                                                                   // đường võng của dây đèn thấp nhất trên phông
@@ -231,7 +217,6 @@ window.canhXuan = canh => {
   const TAN = Array.from({length: 46}, (_, i) => ({p: ng(i, 1), x: ng(i, 2) * 2 - 1, v: .085 + ng(i, 3) * .10, s: .5 + ng(i, 4) * .9, l: ng(i, 5) * 6.3, c: .55 + ng(i, 6) * .75})); // tàn lửa
   const HOA = Array.from({length: 9}, (_, i) => ({p: (i * .377) % 1, y: (i * .618) % 1, s: .7 + (i % 4) * .18, v: .022 + (i % 5) * .005, k: i % 2 ? 'pv' : 'ph'}));
   const nhipKhung = (h, i, t) => { const s = .5 + .5 * Math.sin(t * 1.15 + h * 5.2 + i * 1.7); return s * s * (3 - 2 * s) }; // cùng nhịp với hàm nhip trong phần tô màu
-  const DO = [0.554, 0.343, 0.126, 0.551, 0.537, 0.469, 0.49, 0.49, 0.494]; // độ sáng gốc của từng lớp trong dmx-kinh.webp
   const DEM = [.66, .58, .64, 1], AM = [.62, .47, .43, 1];
 
   function khung(gio) {
@@ -251,14 +236,9 @@ window.canhXuan = canh => {
       ve(anh[hep ? 'dt' : 'rong'], X(x0), Y(y0), W * w, ih * h, {uv: [x0, y0, w, h], k: 9, mau: SK}) }
     for (const [x, y, p] of [[1194, 655, 0], [1271, 607, 2.2]]) { const b = .6 + .25 * Math.sin(t * 1.7 + p) + .15 * Math.sin(t * 4.3 + p) * Math.sin(t * 2.6); ve(anh.lua1, SX(x) - S(62), SY(y) - S(62), S(124), S(124), {mo: .20 + .32 * b}) } // hai đèn bão trên thùng gỗ
     for (const [i, x] of [655, 1345].entries()) ve(anh.quang, SX(x) - S(220), SY(806) - S(24), S(440), S(48), {mo: .13 + .07 * Math.sin(t * .9 + i * 2), mau: [1, .64, .26, 1]}); // hàng bóng mép sàn hắt nhẹ xuống cỏ
-    { // chữ DMX đứng ngay mép trước sân khấu: đèn trong lòng chữ sáng liên tục, không nhấp nháy theo lửa trại hay dây đèn
-      const lua = .5, V = [[1, 1, 1].map(v => v * 1.35), [1, 1, 1].map(v => v * (.45 + .40 * lua)), [.60, .75, 1.1]];
-      for (let i = 0; i < 2; i++) for (let k = -1; k < 2; k++) { const a = (k === (i ? 1 : -1) ? .62 : .26) * .78; V.push([a, a * .66, a * .27]) }
-      gl.uniform3fv(u.V, V.flatMap((v, i) => v.map(z => z * DO[i]))); const w = S(450), x = SX(1000) - w / 2, y = SY(735) - w * .375 * .836; thuong();
-      ve(anh.dmx, x, y, w, w * .375, {k: 11, mo: .45}); cong(); // chữ tự phát sáng nên bóng đổ nhạt, ánh vàng tỏa ra phông, sàn và bậc thang
-      const toa = (X0, Y0, rw, rh, mo) => ve(anh.quang, SX(X0) - S(rw), SY(Y0) - S(rh), S(rw * 2), S(rh * 2), {mo, mau: [1, .76, .22, 1]});
-      toa(1000, 662, 400, 205, .50); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 165, 150, .72); toa(1000, 742, 330, 34, .55); toa(1000, 775, 250, 40, .28);
-      thuong(); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong(); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 120, 110, .16); /*bloom: quầng sáng phủ nhẹ lên mép chữ*/
+    { // chữ DMX là ảnh nét riêng (chu-dmx.webp) đặt trên cảnh, xem .chudmx trong index.html; ở đây là ánh sáng chữ hắt ra phông, sàn và bậc thang, sáng đều liên tục
+      const toa = (X0, Y0, rw, rh, mo) => ve(anh.quang, SX(X0) - S(rw), SY(Y0) - S(rh), S(rw * 2), S(rh * 2), {mo, mau: [1, .72, .20, 1]});
+      toa(1000, 662, 420, 225, .58); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 185, 170, .56); toa(1000, 742, 330, 34, .55); toa(1000, 775, 250, 40, .30);
     }
     // từng bóng: thân bóng luôn hiện, tim đèn và quầng sáng tỏ mờ theo nhịp chậm 3 đến 5 giây, đổi màu dần
     const bong = (x, y, z, m, a) => { const px = X(x), py = Y(y), f = z * (.55 + .12 * a); ve(anh.quang, px - z * 3.1, py - z * 3.1, z * 6.2, z * 6.2, {mo: .05 + .62 * a * a, mau: [...m, 1]}); ve(anh.quang, px - z * 1.25, py - z * 1.25, z * 2.5, z * 2.5, {mo: .22 + .78 * a, mau: [...m, 1]}); ve(anh.tim, px - f * .62, py - f, f * 1.24, f * 2.1, {mo: .10 + .75 * a, mau: [.42 + .58 * m[0], .42 + .58 * m[1], .42 + .58 * m[2], 1]}) };
@@ -299,7 +279,7 @@ window.canhXuan = canh => {
   }
   const bat = () => { const nen = !document.hidden && thay && W; if (nen && !chay) { chay = true; truoc = 0; id ||= requestAnimationFrame(lap) } else if (!nen) chay = false };
   const tai = n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = n + '.webp' + PB });
-  const TEN = {troi: 'troi-dem', dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', m1: 'may-1', m3: 'may-3', trang: 'trang', dmx: 'dmx-kinh', lua: 'lua', man: 'man', wrong: 'gio-rong', wdt: 'gio-dt'};
+  const TEN = {troi: 'troi-dem', dao: 'canh-dao', mai: 'canh-mai', den: 'long-den', m1: 'may-1', m3: 'may-3', trang: 'trang', lua: 'lua', man: 'man', wrong: 'gio-rong', wdt: 'gio-dt'};
   const napCanh = async () => { const k = mq.matches ? 'dt' : 'rong'; if (!anh[k]) anh[k] = nap(await tai(CANH[k].anh)) }; // chỉ tải bố cục đang cần
   Promise.all([napCanh(), ...Object.entries(TEN).map(async ([k, n]) => { const i = await tai(n + (mq.matches && ['troi', 'dao', 'mai'].includes(k) ? '-dt' : '')); anh[k] = nap(i, k === 'troi' ? gl.MIRRORED_REPEAT : undefined) })]).then(() => {
     anh.sang = nap(quang([0, '#DCE6FFB0'], [.25, '#AFC4FF50'], [1, '#8FA8FF00']));
