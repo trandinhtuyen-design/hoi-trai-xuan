@@ -1,5 +1,5 @@
 // Đêm hội trại chuyển động: trời sao trôi chậm, mây mỏng, lửa trại cháy có tàn lửa bay.
-// Sân khấu mộc đứng yên: khung chữ nhật bằng tre, vách và sàn ván gỗ, phông màn nhung xanh liền một tấm; ánh sáng chỉ từ các dây bóng đèn vàng ấm giăng ngang phông, sáng lan dần theo nhịp từ hai cột vào giữa; lồng đèn có ngọn lửa bên trong.
+// Sân khấu mộc đứng yên: khung chữ nhật bằng tre, vách và sàn ván gỗ, phông màn nhung xanh ĐMX liền một tấm; ánh sáng chỉ từ các dây bóng đèn vàng ấm giăng ngang phông, sáng lan dần theo nhịp từ hai cột vào giữa; lồng đèn có ngọn lửa bên trong.
 // Chữ DMX khối 3D bằng kính dựng sẵn thành 9 lớp ánh sáng, cộng theo màu đèn đang chiếu.
 // Vẽ bằng WebGL trên một canvas; tự dừng khi cuộn khỏi banner hoặc khi máy bật "giảm chuyển động".
 const PB = new URL(document.currentScript.src).search; // số phiên bản, để ảnh và mã luôn cùng một bản
@@ -74,7 +74,7 @@ window.canhXuan = canh => {
       float z0=X-369.; k+=exp(-z0*z0/(z0<0.?1500.:300.))*smoothstep(325.,380.,p.y)*smoothstep(712.,690.,p.y)*(.10+.75*nhip(.75+(p.y-380.)/330.*.8,0.)); // bóng dọc hai cột
       float n=abs(p.x-1000.)-185.,l=smoothstep(0.,30.,n)*exp(-pow((p.y-762.)/26.,2.))*(.35+.65*nhip(1.+n/330.,3.));                  // hàng bóng ở mép sàn
       float v=smoothstep(.0,.10,c.g-c.r)*smoothstep(284.,276.,X)*smoothstep(374.,384.,p.y)*smoothstep(706.,692.,p.y),w=.5+.5*sin(p.x*.026+.7*sin(p.y*.009-t*.21)+t*.30); // nhung: ánh mượt lướt chậm trên mặt vải
-      vec3 m=mix(vec3(1.,.62,.24),c.rgb/max(g,.05),.35); vec3 r=m*(k*.34+l*.30)*(.10+g)+v*c.rgb*(.10+.38*w*w)*vec3(.8,1.,.85);
+      vec3 m=mix(vec3(1.,.62,.24),c.rgb/max(g,.05),.35+.40*v); vec3 r=m*(k*.34*(1.-.45*v)+l*.30)*(.10+g)+v*c.rgb*(.06+.24*w*w)*vec3(.7,1.,1.08);
       vec2 e=smoothstep(vec2(495.,240.),vec2(520.,262.),p)*smoothstep(vec2(1505.,800.),vec2(1486.,784.),p); o=vec4(max(r,0.)*e.x*e.y*c.a*A,0.);
     }else if(K>6.5){                                       // tiêu đề bằng kính lỏng: bẻ cong cảnh phía sau. T: pháp tuyến, độ dày, nét chữ; N: ảnh cảnh vừa vẽ
       vec4 m=texture(T,uv); if(m.a<.004) discard; vec2 n=(m.xy*255.-128.)/127.; float d=m.z,e=1.-d; vec2 p=vec2(uv.x,1.-uv.y),k=vec2(C.y/C.x,1.)*n*vec2(1.,-1.);
