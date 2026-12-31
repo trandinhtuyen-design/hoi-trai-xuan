@@ -116,8 +116,15 @@ function oDiem(b) {
 }
 function capNhat(id) { // chỉ vẽ lại phần điểm của ô vừa đổi, ảnh không nháy
   for (const l of $$('[data-li]')) { const b = S.cfg.items.find(p => p.id === l.dataset.li); if (!b || id && b.id !== id) continue; l.classList.toggle('roi', !!S.diem[b.id]); l.querySelector('.od').innerHTML = oDiem(b) }
-  if ($('#oluot')) $('#oluot').innerHTML = oTienDo();
+  if ($('#oluot')) { $('#oluot').innerHTML = oTienDo(); vuaTen() }
 }
+// Mã và họ tên luôn nằm trọn trên một dòng: tên dài thì tự thu nhỏ chữ; vẫn quá nhỏ thì cho dòng này dùng cả chiều ngang ô
+function vuaTen() {
+  const o = $('#oluot .ai'); if (!o) return;
+  const vua = () => { o.style.fontSize = ''; const co = parseFloat(getComputedStyle(o).fontSize); let c = co; for (let i = 0; i < 4 && o.scrollWidth > o.clientWidth && c > 6; i++) o.style.fontSize = (c = Math.floor(c * o.clientWidth / o.scrollWidth * 10) / 10) + 'px'; return c };
+  o.classList.remove('dai'); if (vua() < 12) { o.classList.add('dai'); vua() }
+}
+addEventListener('resize', vuaTen); document.fonts?.ready.then(vuaTen);
 const oTienDo = () => { const n = daCham(), q = S.cfg.items.length;
   return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}${nutHD}` };
 function ve(e) {
