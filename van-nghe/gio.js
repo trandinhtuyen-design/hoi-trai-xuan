@@ -80,7 +80,9 @@ window.canhXuan = canh => {
       vec3 y0=texture(T,z/vec2(4.,3.),-.5).rgb; float loi=smoothstep(.10,.34,y0.r-y0.b*1.15);                    // lõi vàng; phần còn lại là vỏ kính trong, nhìn xuyên thấy phên tre phía sau
       vec2 m0=(vec2(1.,2.)+z)/vec2(4.,3.),h=vec2(5./3600.,5./1014.); vec2 n=vec2(textureLod(T,m0-vec2(h.x,0.),2.).g-textureLod(T,m0+vec2(h.x,0.),2.).g,textureLod(T,m0-vec2(0.,h.y),2.).g-textureLod(T,m0+vec2(0.,h.y),2.).g);
       float l=length(n),vm=a*smoothstep(.12,.55,l),sg=dot(n/max(l,.001),normalize(vec2(.45,.89)));             // viền kính bắt sáng: trên trái rõ, dưới phải nhẹ
-      c+=vm*vec3(1.,.93,.78)*(.62*pow(max(-sg,0.),2.)+.30*pow(max(sg,0.),3.)+.10); c*=mix(.80,1.,max(loi,vm)); float al=a*mix(.34,1.,loi);
+      c+=vm*vec3(1.,.93,.78)*(.62*pow(max(-sg,0.),2.)+.30*pow(max(sg,0.),3.)+.10); c*=mix(.80,1.,max(loi,vm)); float al=a*mix(.42,1.,loi);
+      float tam=pow(smoothstep(.55,1.,textureLod(T,m0,5.2).g*.55+textureLod(T,m0,4.).g*.45),1.6),tho=.94+.06*sin(t*.9);                                 // đèn trong lòng chữ: giữa nét sáng nhất, nhạt dần ra mép, thở rất nhẹ
+      vec3 den=mix(vec3(.95,.47,.01)*.42,mix(vec3(1.,.80,.05)*.80,vec3(1.,.93,.42),tam*tam),smoothstep(0.,.75,tam))*tho; c=mix(c,c*.62+den*.78,loi); c+=(a-loi*a)*vec3(1.,.62,.12)*.34*tho; // vỏ kính hứng ánh đèn từ trong ra
       float g=uv.x*2.67+uv.y*.6,w=mod(t*.55,8.)-1.; c+=a*vec3(1.,.90,.70)*(.24*exp(-pow((g-w)*3.6,2.))+.20*exp(-pow((g-w-.36)*10.,2.))); o=vec4(min(c,1.)*smoothstep(0.,.35,a),al)*A; // vệt sáng lướt chậm trên mặt kính
     }else if(K>8.5){                                       // sân khấu: ánh dây bóng đèn hắt lên tre, ván gỗ và vải nhung, sáng cùng nhịp với từng bóng
       vec2 p=vec2((q.x-C.x)/C.y,(q.y-C.z)/C.w); vec4 c=canh(uv,p); float g=dot(c.rgb,vec3(.3,.55,.15)),k=0.;
@@ -252,7 +254,10 @@ window.canhXuan = canh => {
       const lua = .5 + .25 * Math.sin(t * 2.3) + .15 * Math.sin(t * 3.7 + 1) + .1 * Math.sin(t * 6.1 + 2), V = [[1, 1, 1].map(v => v * 1.35), [1, 1, 1].map(v => v * (.45 + .40 * lua)), [.60, .75, 1.1]];
       for (let i = 0; i < 2; i++) for (let k = -1; k < 2; k++) { const a = (k === (i ? 1 : -1) ? .62 : .26) * (.55 + .45 * nhipKhung(.6 + .2 * k, i + 1, t)); V.push([a, a * .66, a * .27]) }
       gl.uniform3fv(u.V, V.flatMap((v, i) => v.map(z => z * DO[i]))); const w = S(450), x = SX(1000) - w / 2, y = SY(735) - w * .375 * .836; thuong();
-      ve(anh.dmx, x, y, w, w * .375, {k: 11, mo: .85}); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong();
+      ve(anh.dmx, x, y, w, w * .375, {k: 11, mo: .45}); cong(); // chữ tự phát sáng nên bóng đổ nhạt, ánh vàng tỏa ra phông, sàn và bậc thang
+      const tho = .94 + .06 * Math.sin(t * .9), toa = (X0, Y0, rw, rh, mo) => ve(anh.quang, SX(X0) - S(rw), SY(Y0) - S(rh), S(rw * 2), S(rh * 2), {mo: mo * tho, mau: [1, .76, .22, 1]});
+      toa(1000, 662, 370, 185, .42); for (const X0 of [848, 1000, 1156]) toa(X0, 664, 155, 140, .60); toa(1000, 742, 330, 34, .55); toa(1000, 775, 250, 40, .28);
+      thuong(); ve(anh.dmx, x, y, w, w * .375, {k: 10}); cong();
     }
     // từng bóng: thân bóng luôn hiện, tim đèn và quầng sáng tỏ mờ theo nhịp chậm 3 đến 5 giây, đổi màu dần
     const bong = (x, y, z, m, a) => { const px = X(x), py = Y(y), f = z * (.55 + .12 * a); ve(anh.quang, px - z * 3.1, py - z * 3.1, z * 6.2, z * 6.2, {mo: .05 + .62 * a * a, mau: [...m, 1]}); ve(anh.quang, px - z * 1.25, py - z * 1.25, z * 2.5, z * 2.5, {mo: .22 + .78 * a, mau: [...m, 1]}); ve(anh.tim, px - f * .62, py - f, f * 1.24, f * 2.1, {mo: .10 + .75 * a, mau: [.42 + .58 * m[0], .42 + .58 * m[1], .42 + .58 * m[2], 1]}) };
