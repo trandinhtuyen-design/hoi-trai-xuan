@@ -78,7 +78,7 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
     const ham = { boot: boot_, login: login_, score: cham_, results: results_, votes: xemPhieu_,
-      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, editStaff: suaNV_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
+      admin: admin_, saveItem: luuTM_, deleteItem: xoaTM_, staff: xemNV_, saveStaff: luuNV_, deleteStaff: xoaNV_, editStaff: suaNV_, setPin: doiMaQT_, saveSettings: luuCaiDat_, setOpen: dongMoCong_, upload: taiAnh_ }[q.action];
     return json_(ham ? ham(q) : { ok: false, error: 'bad_request' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -267,11 +267,12 @@ function xemPhieu_(q) {
 /* ---------- Quản trị nội dung (đều cần mã quản trị) ---------- */
 
 /** Trả về lỗi nếu mã quản trị sai, null nếu đúng. Sai 20 lần thì khóa 10 phút để chống dò mã. */
+function maQT_(s) { return String(s === undefined || s === null ? '' : s).trim().normalize('NFC'); }
 function saiMa_(q, cfg) {
   const cache = CacheService.getScriptCache();
   const sai = Number(cache.get('sai') || 0);
   if (sai >= 20) return { ok: false, error: 'locked' };
-  if (cfg.pin && String(q.pin || '').trim() === cfg.pin) return null;
+  if (cfg.pin && maQT_(q.pin) === cfg.pin) return null;
   cache.put('sai', String(sai + 1), 600);
   return { ok: false, error: 'pin' };
 }
@@ -336,6 +337,14 @@ function luuCaiDat_(q) {
   return coKhoa_(() => ghiCauHinh_({ 'Tiêu đề': chu_(cat_(s.title, 80)), 'Ảnh banner': cat_(s.banner, 500), 'Thể lệ': chu_(cat_(s.guide, 3000)) }));
 }
 
+/** Đổi mã quản trị ngay trên web. Quên mã thì xem hoặc sửa ở tab Cấu hình của Sheet. */
+function doiMaQT_(q) {
+  const cfg = cauHinh_(), moi = maQT_(q.moi);
+  // mạng rớt sau khi đã đổi xong, web gửi lại lần nữa: mã mới đang là mã hiện hành thì coi như đã đổi
+  const sai = saiMa_(moi && moi === cfg.pin ? { pin: moi } : q, cfg); if (sai) return sai;
+  if (moi.length < 6 || moi.length > 60) return { ok: false, error: 'pinngan' };
+  return coKhoa_(() => { ghiCauHinh_({ 'Mã quản trị': "'" + moi }); return 'Đã đổi mã quản trị'; }); // dấu ' để Sheet luôn giữ nguyên dạng chữ
+}
 function dongMoCong_(q) {
   const sai = saiMa_(q, cauHinh_()); if (sai) return sai;
   return coKhoa_(() => { ghiCauHinh_({ 'Mở chấm điểm': q.open === true }); CacheService.getScriptCache().remove('cfg'); SpreadsheetApp.flush(); capNhatKetQua(); });
@@ -374,7 +383,7 @@ function cauHinh_() {
     guide: String(m['Thể lệ'] || ''),
     banner: String(m['Ảnh banner'] || '').trim(),
     open: m['Mở chấm điểm'] === true || String(m['Mở chấm điểm']).toUpperCase() === 'TRUE',
-    pin: String(m['Mã quản trị'] || '').trim(),
+    pin: maQT_(m['Mã quản trị']),
     allItems: bang_(TAB.tm, COT_TM.length).filter(r => r[0] !== '').map(r => ({
       id: String(r[0]).trim(), name: String(r[1]), unit: String(r[2]), show: hien(r[3]), content: String(r[4]),
       photos: String(r[5]).split(/\s+/).filter(String) })),
