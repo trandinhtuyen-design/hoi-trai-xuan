@@ -61,9 +61,10 @@ const laLink = u => /^(https?|blob|data):|\.(webp|png|jpe?g)$/i.test(u);
 const idDrive = u => (u.match(/drive\.google\.com.*?(?:\/d\/|[?&]id=)([\w-]{20,})/) || [])[1] || (laLink(u) ? '' : u);
 const anhURL = (u, w) => { const id = idDrive(u); return id ? `https://lh3.googleusercontent.com/d/${id}=w${w}` : u };
 const img = (u, w, them = '') => `<img src="${esc(anhURL(u, w))}" data-id="${esc(idDrive(u))}" data-w="${w}" alt="" loading="lazy" referrerpolicy="no-referrer" ${them}>`;
-addEventListener('error', e => { // ảnh Drive lỗi thì thử đường dẫn thứ hai
-  const i = e.target; if (i.tagName !== 'IMG' || !i.dataset.id || i.dataset.lai) return;
-  i.dataset.lai = 1; i.src = `https://drive.google.com/thumbnail?id=${i.dataset.id}&sz=w${i.dataset.w}`;
+addEventListener('error', e => { // ảnh Drive lỗi hoặc rớt mạng khi đông người: thử lại tối đa 5 lần, xen kẽ hai đường dẫn, giãn cách ngẫu nhiên
+  const i = e.target, n = Number(i.dataset?.lai || 0); if (i.tagName !== 'IMG' || !i.dataset.id || n >= 5) return;
+  i.dataset.lai = n + 1; const id = i.dataset.id, w = i.dataset.w;
+  setTimeout(() => { if (i.isConnected && i.dataset.id === id) i.src = n % 2 ? anhURL(id, w) + '?' + n : `https://drive.google.com/thumbnail?id=${id}&sz=w${w}` }, n ? n * 1200 * (.6 + Math.random()) : 0);
 }, true);
 document.addEventListener('load', e => { // khung A4 dọc: ảnh chụp ngang thì hiện trọn, không cắt hai bên
   const i = e.target; if (i.tagName === 'IMG' && i.closest('.luoi .t') && !i.classList.contains('tr')) i.classList.toggle('ngang', i.naturalWidth > i.naturalHeight * .9);
