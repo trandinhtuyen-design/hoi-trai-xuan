@@ -143,7 +143,7 @@ function vuaTen() {
 }
 addEventListener('resize', vuaTen); document.fonts?.ready.then(vuaTen);
 const oTienDo = () => { const n = daCham(), q = S.cfg.items.length;
-  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div>${nutHD}<p class="ten1"><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${n || !S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}</p>` };
+  return `<img src="hoa-mai.webp" alt=""><div><b>${n >= q ? 'Đã chấm xong, cảm ơn bạn!' : `Đã chấm ${n}/${q}`}</b><i class="vach"><i style="width:${q ? n / q * 100 : 0}%"></i></i></div>${nutHD}<p class="ten1"><span class="ai">${esc(S.user.code)} - ${esc(S.user.name)}</span>${!S.cfg.open ? '' : '<button type="button" class="link" data-doima>Thoát ra</button>'}</p>` };
 function ve(e) {
   main.className = 'hep';
   if (location.hash === '#quan-tri') return veQT();
